@@ -1,0 +1,58 @@
+/* src/components/Lumi.css — animasi kecil untuk maskot Lumi */
+.lumi {
+  display: block;
+  overflow: visible;
+}
+
+/* Melayang pelan (hanya di Beranda) */
+.lumi--melayang {
+  animation: lumi-melayang 3.2s ease-in-out infinite;
+}
+@keyframes lumi-melayang {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
+.lumi__lambai {
+  transform-origin: 118px 108px;
+  transform-box: view-box;
+  animation: lumi-lambai 1.6s ease-in-out infinite;
+}
+@keyframes lumi-lambai {
+  0%, 60%, 100% { transform: rotate(0deg); }
+  20% { transform: rotate(14deg); }
+  40% { transform: rotate(-6deg); }
+}
+
+.lumi__bintang {
+  transform-origin: 52px 22px;
+  transform-box: view-box;
+  animation: lumi-kelip 2.4s ease-in-out infinite;
+}
+@keyframes lumi-kelip {
+  0%, 100% { transform: scale(1) rotate(0deg); }
+  50% { transform: scale(1.12) rotate(12deg); }
+}
+
+.lumi__kilau {
+  animation: lumi-kilau 1.2s ease-in-out infinite alternate;
+}
+@keyframes lumi-kilau {
+  from { opacity: 0.4; }
+  to { opacity: 1; }
+}
+
+/* Versi diam (mis. logo di header) agar tidak mengganggu konsentrasi */
+.lumi--diam * {
+  animation: none !important;
+}
+
+/* Hormati pengaturan "kurangi gerakan" di perangkat siswa */
+@media (prefers-reduced-motion: reduce) {
+  .lumi--melayang,
+  .lumi__lambai,
+  .lumi__bintang,
+  .lumi__kilau {
+    animation: none;
+  }
+}

@@ -1,0 +1,18 @@
+# Pustaka hasil "npm install" (bisa dipasang ulang, tidak perlu diunggah)
+node_modules/
+
+# Hasil build
+dist/
+dev-dist/
+
+# File rahasia / pengaturan lokal
+.env
+.env.*
+!.env.example
+
+# Catatan sistem & editor
+.DS_Store
+Thumbs.db
+*.log
+.vscode/*
+!.vscode/extensions.json

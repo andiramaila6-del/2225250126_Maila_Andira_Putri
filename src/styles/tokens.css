@@ -1,0 +1,50 @@
+/* src/styles/tokens.css
+   Semua warna, jarak, dan ukuran dikumpulkan di sini (design tokens).
+   Ubah warna aplikasi cukup dari file ini. Lihat DESIGN.md §3. */
+:root {
+  /* Warna pastel utama */
+  --lavender: #b9a7f5;
+  --lavender-muda: #efeaff;
+  --lavender-tua: #6e56cf;
+  --baby-blue: #a8d8ff;
+  --biru-muda: #e6f3ff;
+  --mint: #a8e6cf;
+  --mint-muda: #e5f8ef;
+  --peach: #ffc8a8;
+  --peach-muda: #fff0e6;
+  --soft-yellow: #ffe89a;
+  --kuning-muda: #fff8dc;
+  --merah-lembut: #f28b82;
+  --merah-muda: #fdecea;
+
+  /* Warna sisi segitiga — KONSISTEN di seluruh aplikasi */
+  --sisi-a: #6fb6f2;      /* biru */
+  --sisi-a-muda: #dcefff;
+  --sisi-a-tua: #2f78b8;
+  --sisi-b: #5cc9a0;      /* mint */
+  --sisi-b-muda: #dcf6ea;
+  --sisi-b-tua: #2a8a66;
+  --sisi-c: #f5a37a;      /* peach (sisi miring) */
+  --sisi-c-muda: #ffe7da;
+  --sisi-c-tua: #c4643a;
+
+  /* Netral */
+  --latar: #fbfaff;
+  --permukaan: #ffffff;
+  --garis: #e7e3f5;
+  --teks: #2b2541;
+  --teks-lembut: #6b6585;
+
+  /* Bentuk & jarak (kelipatan 8px) */
+  --r-kartu: 20px;
+  --r-tombol: 14px;
+  --j-1: 8px;
+  --j-2: 16px;
+  --j-3: 24px;
+  --j-4: 32px;
+  --bayangan: 0 6px 20px rgba(110, 86, 207, 0.1);
+  --bayangan-kecil: 0 2px 8px rgba(110, 86, 207, 0.08);
+
+  --font: 'Nunito', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --tinggi-nav-bawah: 68px;
+}
