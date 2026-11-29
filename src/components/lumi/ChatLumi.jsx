@@ -4,7 +4,14 @@
 import { useEffect, useRef, useState } from 'react';
 import Lumi from '../Lumi.jsx';
 import { FAQ_LUMI } from '../../data/faqLumi.js';
-import { tanyaLumi, cekStatusLumi, LABEL_SUMBER, PANJANG_MAKS_PESAN } from '../../services/lumiApi.js';
+import {
+  tanyaLumi,
+  cekStatusLumi,
+  pesanMenunggu,
+  LABEL_SUMBER,
+  PANJANG_MAKS_PESAN,
+  JEDA_MASIH_BERPIKIR_MS,
+} from '../../services/lumiApi.js';
 import { bacaKuota, sisaKuota, tanggalHariIni } from '../../logic/kuotaLumi.js';
 
 const SAPAAN =
@@ -27,12 +34,17 @@ export default function ChatLumi({ halaman, onTutup }) {
   const [menunggu, setMenunggu] = useState(false);
   const [sisa, setSisa] = useState(sisaAwal);
   const [aiAktif, setAiAktif] = useState(null); // null = belum diketahui
+  const [lamaMenunggu, setLamaMenunggu] = useState(0); // milidetik; untuk pesan "masih berpikir"
+  const pewaktuBerpikir = useRef(null);
   const kotakIsian = useRef(null);
   const ujungPesan = useRef(null);
 
   useEffect(() => {
     kotakIsian.current?.focus();
   }, []);
+
+  // Bersihkan pewaktu "masih berpikir" bila jendela chat ditutup saat menunggu
+  useEffect(() => () => clearTimeout(pewaktuBerpikir.current), []);
 
   // Tanyakan ke server apakah chat memakai AI pihak ketiga (untuk pemberitahuan privasi)
   useEffect(() => {
@@ -65,10 +77,15 @@ export default function ChatLumi({ halaman, onTutup }) {
     tambah({ peran: 'siswa', teks });
     setIsian('');
     setMenunggu(true);
+    setLamaMenunggu(0);
+    // Setelah ±6 detik, ganti penanda menjadi "Lumi masih berpikir, tunggu sebentar ya..."
+    pewaktuBerpikir.current = setTimeout(() => setLamaMenunggu(JEDA_MASIH_BERPIKIR_MS), JEDA_MASIH_BERPIKIR_MS);
     const hasil = await tanyaLumi({ pesan: teks, halaman, riwayat });
+    clearTimeout(pewaktuBerpikir.current);
     tambah({ peran: 'lumi', teks: hasil.balasan, sumber: hasil.sumber });
     setSisa(hasil.sisa);
     setMenunggu(false);
+    setLamaMenunggu(0);
   }
 
   return (
@@ -94,7 +111,7 @@ export default function ChatLumi({ halaman, onTutup }) {
             {p.sumber && <span className="chat-gelembung__sumber">{LABEL_SUMBER[p.sumber] ?? p.sumber}</span>}
           </div>
         ))}
-        {menunggu && <div className="chat-gelembung chat-gelembung--lumi chat-gelembung--menunggu">Lumi sedang berpikir…</div>}
+        {menunggu && <div className="chat-gelembung chat-gelembung--lumi chat-gelembung--menunggu">{pesanMenunggu(lamaMenunggu)}</div>}
         <div ref={ujungPesan} />
       </div>
 

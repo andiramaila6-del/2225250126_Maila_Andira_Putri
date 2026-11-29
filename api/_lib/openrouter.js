@@ -9,7 +9,9 @@ import { buatPromptSistem } from './promptLumi.js';
 
 export const URL_OPENROUTER = 'https://openrouter.ai/api/v1/chat/completions';
 export const MODEL_BAWAAN = 'openrouter/free';
-export const BATAS_WAKTU_AI_MS = 9000; // < 12 detik batas di perangkat siswa
+// Batas waktu TOTAL di server (kirim → terima → baca isi). Harus jauh lebih kecil dari
+// batas tunggu di HP (15 detik, src/services/lumiApi.js) agar server selalu menjawab lebih dulu.
+export const BATAS_WAKTU_AI_MS = 10000;
 export const MAKS_MODEL = 3;
 export const PANJANG_MAKS_BALASAN = 600;
 export const PANJANG_MIN_BALASAN = 20; // lebih pendek dari ini dianggap tidak bermakna
@@ -117,6 +119,11 @@ export function bersihkanBalasan(teks, { terpotong = false } = {}) {
 /**
  * Memanggil OpenRouter. Mengembalikan teks balasan yang sudah dirapikan,
  * atau melempar GalatOpenRouter (kode: tanpa-kunci, waktu-habis, jaringan, http-429, kosong, ...).
+ *
+ * BATAS WAKTU mencakup SELURUH proses: mengirim permintaan → menerima kepala jawaban
+ * → membaca isi JSON sampai selesai. (Perbaikan bug: dulu pewaktu dimatikan begitu
+ * kepala jawaban tiba, sehingga membaca isi jawaban bisa menunggu tanpa batas.)
+ * Caranya: Promise.race antara proses permintaan dan "alarm" batas waktu.
  */
 export async function panggilOpenRouter(permintaan, env = {}, { fetchFn = globalThis.fetch, batasWaktu = BATAS_WAKTU_AI_MS } = {}) {
   const kunci = String(env.OPENROUTER_API_KEY ?? '').trim();
@@ -125,43 +132,55 @@ export async function panggilOpenRouter(permintaan, env = {}, { fetchFn = global
 
   const body = buatBodyPermintaan(permintaan, daftarModel(env));
   const pengendali = new AbortController();
-  const pewaktu = setTimeout(() => pengendali.abort(), batasWaktu);
+  let pewaktu;
+  const alarm = new Promise((_selesai, gagal) => {
+    pewaktu = setTimeout(() => {
+      pengendali.abort(); // hentikan koneksi ke OpenRouter
+      gagal(new GalatOpenRouter('waktu-habis'));
+    }, batasWaktu);
+  });
 
-  let respons;
+  async function prosesPermintaan() {
+    let respons;
+    try {
+      respons = await fetchFn(URL_OPENROUTER, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${kunci}`,
+          'Content-Type': 'application/json',
+          'HTTP-Referer': 'https://pythapals.vercel.app',
+          'X-OpenRouter-Title': 'PythaPals',
+        },
+        body: JSON.stringify(body),
+        signal: pengendali.signal,
+      });
+    } catch (e) {
+      throw new GalatOpenRouter(e?.name === 'AbortError' || pengendali.signal.aborted ? 'waktu-habis' : 'jaringan');
+    }
+
+    if (!respons.ok) throw new GalatOpenRouter(`http-${respons.status}`); // 401, 402, 404, 429, 5xx
+
+    let data;
+    try {
+      data = await respons.json(); // masih di dalam batas waktu
+    } catch {
+      throw new GalatOpenRouter(pengendali.signal.aborted ? 'waktu-habis' : 'json-rusak');
+    }
+    const pilihan = data?.choices?.[0];
+    const alasan = pilihan?.finish_reason ?? null; // "stop", "length", "content_filter", "error", ...
+    const info = { alasan, model: typeof data?.model === 'string' ? data.model.slice(0, 80) : null };
+    if (alasan === 'content_filter' || alasan === 'error') throw new GalatOpenRouter(alasan, info);
+
+    const terpotong = alasan === 'length';
+    const teks = bersihkanBalasan(ambilTeks(pilihan?.message?.content), { terpotong });
+    // Kosong, atau terlalu pendek untuk bermakna → cadangan (lebih baik daripada kalimat menggantung)
+    if (teks.length < PANJANG_MIN_BALASAN) throw new GalatOpenRouter(terpotong ? 'terpotong' : 'kosong', info);
+    return teks;
+  }
+
   try {
-    respons = await fetchFn(URL_OPENROUTER, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${kunci}`,
-        'Content-Type': 'application/json',
-        'HTTP-Referer': 'https://pythapals.vercel.app',
-        'X-OpenRouter-Title': 'PythaPals',
-      },
-      body: JSON.stringify(body),
-      signal: pengendali.signal,
-    });
-  } catch (e) {
-    throw new GalatOpenRouter(e?.name === 'AbortError' || pengendali.signal.aborted ? 'waktu-habis' : 'jaringan');
+    return await Promise.race([prosesPermintaan(), alarm]);
   } finally {
     clearTimeout(pewaktu);
   }
-
-  if (!respons.ok) throw new GalatOpenRouter(`http-${respons.status}`); // 401, 402, 404, 429, 5xx
-
-  let data;
-  try {
-    data = await respons.json();
-  } catch {
-    throw new GalatOpenRouter('json-rusak');
-  }
-  const pilihan = data?.choices?.[0];
-  const alasan = pilihan?.finish_reason ?? null; // "stop", "length", "content_filter", "error", ...
-  const info = { alasan, model: typeof data?.model === 'string' ? data.model.slice(0, 80) : null };
-  if (alasan === 'content_filter' || alasan === 'error') throw new GalatOpenRouter(alasan, info);
-
-  const terpotong = alasan === 'length';
-  const teks = bersihkanBalasan(ambilTeks(pilihan?.message?.content), { terpotong });
-  // Kosong, atau terlalu pendek untuk bermakna → cadangan (lebih baik daripada kalimat menggantung)
-  if (teks.length < PANJANG_MIN_BALASAN) throw new GalatOpenRouter(terpotong ? 'terpotong' : 'kosong', info);
-  return teks;
 }

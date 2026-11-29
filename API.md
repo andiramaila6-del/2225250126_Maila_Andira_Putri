@@ -20,7 +20,7 @@ Di laptop, `npm run dev` menjalankan kode yang sama lewat plugin `scripts/vite-p
 - **Privasi permintaan:** `provider: { data_collection: "deny" }`, artinya hanya penyedia yang tidak menyimpan atau melatih model dengan data. Nama, email, no. HP, nama sekolah, dan angka panjang (NIS/NISN) disamarkan dulu (`api/_lib/privasi.js`). PythaPals tidak menyimpan percakapan di mana pun.
 - **Batas OpenRouter (tanpa top-up):** 20 permintaan/menit dan 50/hari untuk **seluruh** akun; jika terlampaui → 429.
 - **Tidak dikirim ke AI:** pertanyaan di luar topik (di awal percakapan) dan pertanyaan yang memuat ≥ 2 angka dari satu soal pretest/posttest (`miripSoalInstrumen`, membaca `instrumen.js` tanpa mengubahnya). Keduanya dijawab sopan oleh aturan (sumber `aturan`).
-- **Jika OpenRouter gagal** (429, 401, 402, 404, 5xx, jaringan, waktu habis ±9 detik, jawaban kosong) → jawaban mode uji dengan sumber `cadangan`. Log hanya mencatat kode galat, tanpa key dan tanpa isi pesan.
+- **Jika OpenRouter gagal** (429, 401, 402, 404, 5xx, jaringan, jawaban kosong/terpotong, atau **waktu habis 10 detik**: batas ini mencakup seluruh proses sampai isi jawaban selesai dibaca) → jawaban mode uji dengan sumber `cadangan`. Log hanya mencatat kode galat, tanpa key dan tanpa isi pesan.
 
 ### Permintaan
 ```json
@@ -58,11 +58,17 @@ Semua respons memakai header `Cache-Control: no-store`. Service worker PWA tidak
 ### Alur di perangkat siswa (`src/services/lumiApi.js`)
 1. **FAQ lokal**: jika cocok, dijawab langsung (sumber `faq`). Tidak memakai kuota dan bisa offline.
 2. **Kuota lunak**: 5 pertanyaan AI per perangkat per hari (`localStorage` kunci `pythapals:lumi-kuota`).
-3. **Offline**: jawaban cadangan.
-4. **Kirim ke `/api/lumi`** dengan batas waktu ±12 detik.
-5. **Gagal**: jawaban cadangan.
+3. **Offline** (HP tidak tersambung): pesan offline, sumber `offline`.
+4. **Kirim ke `/api/lumi`** dengan batas tunggu **15 detik**, mencakup sampai isi jawaban selesai dibaca. Server sendiri selesai paling lama sekitar 11 detik, jadi server selalu memberi hasil lebih dulu. Setelah **6 detik** menunggu, chat menampilkan "Lumi masih berpikir, tunggu sebentar ya...".
+5. **Gagal**, dibedakan menurut penyebabnya:
 
-Kuota hanya berkurang jika `sumber === "ai"`. FAQ, mode mock, jawaban `aturan`, jawaban `cadangan`, dan tutor berbasis aturan tidak mengurangi kuota.
+| Keadaan | Sumber | Label |
+|---|---|---|
+| HP offline / koneksi putus | `offline` | 📴 Lumi offline |
+| HP berhenti menunggu (> 15 detik), server galat (5xx), atau jawaban server rusak/kosong | `sibuk` | ⏳ Lumi sedang sibuk |
+| Server menjawab, tetapi AI gagal/lambat sehingga dipakai jawaban mode uji | `cadangan` | 🧭 Lumi (tanpa AI) |
+
+Kuota hanya berkurang jika `sumber === "ai"`. FAQ, mode mock, jawaban `aturan`, `cadangan`, `offline`, `sibuk`, dan tutor berbasis aturan tidak mengurangi kuota. Jawaban AI yang tiba setelah HP berhenti menunggu juga tidak dihitung.
 
 Saat chat dibuka, aplikasi memanggil `mode: "status"`. Pemberitahuan "pertanyaan bebas dapat diproses oleh layanan AI pihak ketiga (OpenRouter)" tampil **kecuali** server memastikan AI tidak aktif.
 

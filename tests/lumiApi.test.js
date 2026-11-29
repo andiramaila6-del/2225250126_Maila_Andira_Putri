@@ -81,18 +81,18 @@ describe('tanyaLumi', () => {
     expect(fetchFn).not.toHaveBeenCalled();
   });
 
-  it('server error atau jaringan putus → jawaban cadangan', async () => {
+  it('jaringan putus → offline; server galat → sibuk', async () => {
     const gagal = vi.fn(async () => { throw new Error('jaringan putus'); });
     const h1 = await tanyaLumi({ pesan: PESAN_BEBAS, halaman: '/materi' }, { fetchFn: gagal, penyimpanan: penyimpananTiruan(), hariIni: HARI });
     expect(h1.sumber).toBe('offline');
     const h2 = await tanyaLumi({ pesan: PESAN_BEBAS, halaman: '/materi' }, { fetchFn: fetchTiruan({}, false), penyimpanan: penyimpananTiruan(), hariIni: HARI });
-    expect(h2.sumber).toBe('offline');
+    expect(h2.sumber).toBe('sibuk'); // server menjawab 500: internet siswa baik, server yang bermasalah
   });
 
-  it('server terlalu lama → dibatalkan, jawaban cadangan', async () => {
+  it('server terlalu lama → dibatalkan, pesan sibuk', async () => {
     const lambat = vi.fn((_url, { signal }) => new Promise((_ok, gagal) => signal.addEventListener('abort', () => gagal(new Error('batal')))));
     const h = await tanyaLumi({ pesan: PESAN_BEBAS, halaman: '/materi' }, { fetchFn: lambat, penyimpanan: penyimpananTiruan(), hariIni: HARI, batasWaktu: 10 });
-    expect(h.sumber).toBe('offline');
+    expect(h.sumber).toBe('sibuk');
   });
 
   it('jawaban mode mock TIDAK mengurangi kuota', async () => {
