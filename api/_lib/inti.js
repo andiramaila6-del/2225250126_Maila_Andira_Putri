@@ -30,9 +30,13 @@ export function tentukanModeServer(env = {}) {
   return modeDiminta === 'ai' && adaKunci ? 'ai' : 'mock';
 }
 
-/** Catatan galat untuk log server: HANYA kode singkat, tanpa key dan tanpa isi pesan siswa. */
-function catatGalatBawaan(kode) {
-  console.warn(`[lumi] OpenRouter tidak tersedia (${kode}); memakai jawaban cadangan.`);
+/**
+ * Catatan galat untuk log server: kode singkat + alasan berhenti + nama model gratis.
+ * TANPA key dan TANPA isi pesan siswa.
+ */
+function catatGalatBawaan(kode, info = {}) {
+  const rincian = [info.alasan && `alasan=${info.alasan}`, info.model && `model=${info.model}`].filter(Boolean).join(' ');
+  console.warn(`[lumi] OpenRouter tidak tersedia (${kode})${rincian ? ` ${rincian}` : ''}; memakai jawaban cadangan.`);
 }
 
 /**
@@ -82,7 +86,7 @@ export async function prosesLumi(body, env = {}, deps = {}) {
     const hasil = amankanBalasan(teks, soal, tingkat); // jawaban akhir soal yang dikenal → diganti petunjuk
     return { status: 200, data: { balasan: hasil.balasan, sumber: 'ai' } };
   } catch (e) {
-    (deps.catatGalat ?? catatGalatBawaan)(e?.kode ?? 'tidak-diketahui');
+    (deps.catatGalat ?? catatGalatBawaan)(e?.kode ?? 'tidak-diketahui', e?.info ?? {});
     const cadangan = balasChatMock(permintaan);
     const aman = amankanBalasan(cadangan.balasan, soal, tingkat);
     return { status: 200, data: { balasan: aman.balasan, sumber: 'cadangan' } };

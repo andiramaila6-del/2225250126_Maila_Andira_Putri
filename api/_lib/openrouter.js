@@ -12,13 +12,21 @@ export const MODEL_BAWAAN = 'openrouter/free';
 export const BATAS_WAKTU_AI_MS = 9000; // < 12 detik batas di perangkat siswa
 export const MAKS_MODEL = 3;
 export const PANJANG_MAKS_BALASAN = 600;
+export const PANJANG_MIN_BALASAN = 20; // lebih pendek dari ini dianggap tidak bermakna
+// Batas token keluaran. Menurut dokumentasi OpenRouter, token "berpikir" (reasoning)
+// ikut menghabiskan batas ini; bila habis → finish_reason "length" dan content kosong.
+export const MAKS_TOKEN = 800;
 
-/** Galat yang aman ditampilkan di log: hanya berisi kode singkat, tanpa key/isi pesan. */
+/**
+ * Galat yang aman ditampilkan di log: hanya kode singkat + info teknis
+ * (alasan berhenti & nama model gratis yang dipakai). TANPA key dan TANPA isi pesan siswa.
+ */
 export class GalatOpenRouter extends Error {
-  constructor(kode) {
+  constructor(kode, info = {}) {
     super(`OpenRouter gagal: ${kode}`);
     this.name = 'GalatOpenRouter';
     this.kode = kode;
+    this.info = info;
   }
 }
 
@@ -53,27 +61,57 @@ export function buatBodyPermintaan({ pesan, riwayat = [], halaman, soal }, model
       ...riwayat.map((r) => ({ role: r.peran === 'siswa' ? 'user' : 'assistant', content: r.teks.slice(0, 600) })),
       { role: 'user', content: pesan },
     ],
-    max_tokens: 250,
+    max_tokens: MAKS_TOKEN,
     temperature: 0.4,
+    // Reasoning: berpikir seperlunya (effort "low" ≈ 20% batas token) dan isi pikirannya
+    // tidak dikirim balik (exclude). Tidak memakai "none" karena sebagian model menolaknya.
+    reasoning: { effort: 'low', exclude: true },
     // Privasi: hanya penyedia yang tidak mengumpulkan/menyimpan data untuk pelatihan
     provider: { data_collection: 'deny' },
   };
 }
 
-/** Merapikan jawaban AI: buang bagian "berpikir", tanda markdown, dan potong bila terlalu panjang. */
-export function bersihkanBalasan(teks) {
-  let t = String(teks ?? '')
+/** Isi jawaban bisa berupa teks atau daftar potongan { type: 'text', text }. */
+export function ambilTeks(content) {
+  if (typeof content === 'string') return content;
+  if (Array.isArray(content)) return content.map((c) => (typeof c === 'string' ? c : c?.text ?? '')).join(' ');
+  return '';
+}
+
+/**
+ * Memotong teks sampai KALIMAT LENGKAP terakhir (diakhiri . ? atau !), maksimal `batas` karakter.
+ * Bila tidak ada kalimat lengkap sama sekali → '' (supaya tidak tampil kalimat menggantung).
+ * Algoritma: cari posisi tanda akhir kalimat yang paling belakang (pencarian linear dari belakang).
+ */
+export function potongKeKalimatLengkap(teks, batas = PANJANG_MAKS_BALASAN) {
+  const t = String(teks ?? '').trim().slice(0, batas);
+  for (let i = t.length - 1; i >= 0; i--) {
+    const tandaAkhir = t[i] === '.' || t[i] === '?' || t[i] === '!';
+    const sesudahnya = t[i + 1];
+    // titik di tengah angka (mis. 2.5) bukan akhir kalimat
+    if (tandaAkhir && (sesudahnya === undefined || sesudahnya === ' ' || sesudahnya === ')' || sesudahnya === '"')) {
+      return t.slice(0, i + 1).trim();
+    }
+  }
+  return '';
+}
+
+/**
+ * Merapikan jawaban AI: buang bagian "berpikir", tanda markdown, spasi berlebih,
+ * lalu pastikan berakhir di kalimat lengkap dan tidak lebih dari 600 karakter.
+ * terpotong = true bila OpenRouter melaporkan finish_reason "length".
+ */
+export function bersihkanBalasan(teks, { terpotong = false } = {}) {
+  const t = String(teks ?? '')
     .replace(/<think>[\s\S]*?<\/think>/gi, '')
+    .replace(/<think>[\s\S]*$/gi, '') // bagian berpikir yang tidak sempat ditutup
     .replace(/\*\*|__|`/g, '')
     .replace(/^#+\s*/gm, '')
     .replace(/\s+/g, ' ')
     .trim();
-  if (t.length > PANJANG_MAKS_BALASAN) {
-    const potong = t.slice(0, PANJANG_MAKS_BALASAN);
-    const akhirKalimat = Math.max(potong.lastIndexOf('. '), potong.lastIndexOf('? '), potong.lastIndexOf('! '));
-    t = akhirKalimat > 200 ? potong.slice(0, akhirKalimat + 1) : `${potong.trimEnd()}…`;
-  }
-  return t;
+  // Jawaban utuh yang pendek dibiarkan; jawaban terpotong/terlalu panjang dipotong ke kalimat lengkap
+  if (!terpotong && t.length <= PANJANG_MAKS_BALASAN) return t;
+  return potongKeKalimatLengkap(t);
 }
 
 /**
@@ -116,7 +154,14 @@ export async function panggilOpenRouter(permintaan, env = {}, { fetchFn = global
   } catch {
     throw new GalatOpenRouter('json-rusak');
   }
-  const teks = bersihkanBalasan(data?.choices?.[0]?.message?.content);
-  if (!teks) throw new GalatOpenRouter('kosong');
+  const pilihan = data?.choices?.[0];
+  const alasan = pilihan?.finish_reason ?? null; // "stop", "length", "content_filter", "error", ...
+  const info = { alasan, model: typeof data?.model === 'string' ? data.model.slice(0, 80) : null };
+  if (alasan === 'content_filter' || alasan === 'error') throw new GalatOpenRouter(alasan, info);
+
+  const terpotong = alasan === 'length';
+  const teks = bersihkanBalasan(ambilTeks(pilihan?.message?.content), { terpotong });
+  // Kosong, atau terlalu pendek untuk bermakna → cadangan (lebih baik daripada kalimat menggantung)
+  if (teks.length < PANJANG_MIN_BALASAN) throw new GalatOpenRouter(terpotong ? 'terpotong' : 'kosong', info);
   return teks;
 }

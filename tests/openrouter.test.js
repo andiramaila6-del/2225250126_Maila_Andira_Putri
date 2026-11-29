@@ -8,6 +8,8 @@ import {
   daftarModel,
   buatBodyPermintaan,
   bersihkanBalasan,
+  potongKeKalimatLengkap,
+  ambilTeks,
   panggilOpenRouter,
   URL_OPENROUTER,
   MODEL_BAWAAN,
@@ -99,7 +101,8 @@ describe('isi permintaan ke OpenRouter', () => {
     expect(body.messages[0].role).toBe('system');
     expect(body.messages[0].content).toContain('JANGAN PERNAH menyebutkan jawaban akhir');
     expect(body.messages.slice(1).map((m) => m.role)).toEqual(['user', 'assistant', 'user']);
-    expect(body.max_tokens).toBeLessThanOrEqual(300);
+    expect(body.max_tokens).toBe(800);
+    expect(body.reasoning).toEqual({ effort: 'low', exclude: true });
     expect(opsi.body).not.toContain(KUNCI_PALSU); // key hanya di header, tidak di isi
   });
 
@@ -111,7 +114,8 @@ describe('isi permintaan ke OpenRouter', () => {
 
   it('balasan dirapikan: bagian <think> dan markdown dibuang, dipotong ≤ 600 karakter', () => {
     expect(bersihkanBalasan('<think>rahasia</think>**Coba** hitung `5²` dulu?')).toBe('Coba hitung 5² dulu?');
-    expect(bersihkanBalasan('Kalimat panjang. '.repeat(80)).length).toBeLessThanOrEqual(601);
+    expect(bersihkanBalasan('Kalimat panjang. '.repeat(80)).length).toBeLessThanOrEqual(600);
+    expect(bersihkanBalasan('Kalimat panjang. '.repeat(80))).toMatch(/\.$/);
   });
 });
 
@@ -170,7 +174,7 @@ describe('alur chat mode AI', () => {
     const catatGalat = vi.fn();
     const h = await prosesLumi(chat('bagaimana cara mencari sisi miring?'), ENV_AI, { fetchFn: lambat, batasWaktu: 10, catatGalat });
     expect(h.data.sumber).toBe('cadangan');
-    expect(catatGalat).toHaveBeenCalledWith('waktu-habis');
+    expect(catatGalat.mock.calls[0][0]).toBe('waktu-habis');
   });
 
   it('tutor RMT tetap berbasis aturan walau mode AI aktif', async () => {
@@ -255,5 +259,83 @@ describe('frontend', () => {
     expect(await cekStatusLumi('/materi', { fetchFn: ok(false) })).toBe(false);
     expect(await cekStatusLumi('/materi', { fetchFn: vi.fn(async () => { throw new Error('x'); }) })).toBeNull();
     expect(await cekStatusLumi('/materi', { fetchFn: undefined })).toBeNull();
+  });
+});
+
+// ===== Perbaikan: jawaban kosong / terpotong (reasoning menghabiskan max_tokens) =====
+function fetchRespons(content, finish_reason = 'stop', model = 'contoh/model-gratis:free') {
+  return vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ model, choices: [{ finish_reason, message: { role: 'assistant', content } }] }) }));
+}
+const TANYA = chat('bagaimana cara mencari sisi miring?');
+
+describe('jawaban kosong dan terpotong', () => {
+  it('potongKeKalimatLengkap: berhenti di kalimat lengkap terakhir', () => {
+    expect(potongKeKalimatLengkap('Kuadratkan dulu. Lalu jumlahkan? Setelah itu cari')).toBe('Kuadratkan dulu. Lalu jumlahkan?');
+    expect(potongKeKalimatLengkap('Hebat! Sekarang coba')).toBe('Hebat!');
+    expect(potongKeKalimatLengkap('Karena mengkuadratkan')).toBe('');
+    expect(potongKeKalimatLengkap('Panjangnya 2.5 cm lalu')).toBe(''); // titik desimal bukan akhir kalimat
+  });
+
+  it('ambilTeks: content berupa daftar potongan teks atau null', () => {
+    expect(ambilTeks([{ type: 'text', text: 'Coba' }, { type: 'text', text: 'lagi?' }])).toBe('Coba lagi?');
+    expect(ambilTeks(null)).toBe('');
+  });
+
+  it('finish_reason "length" dengan kalimat menggantung → dipotong ke kalimat lengkap (tetap ai)', async () => {
+    const isi = 'Karena sisi miring berada di seberang sudut siku-siku. Coba bayangkan kedua sisi pendek direntangkan. Menurutmu, bagaimana hubungan panjang sisi miring dengan';
+    const h = await prosesLumi(TANYA, ENV_AI, { fetchFn: fetchRespons(isi, 'length'), catatGalat: diam });
+    expect(h.data.sumber).toBe('ai');
+    expect(h.data.balasan).toBe('Karena sisi miring berada di seberang sudut siku-siku. Coba bayangkan kedua sisi pendek direntangkan.');
+    expect(h.data.balasan).toMatch(/[.?!]$/);
+  });
+
+  it.each([
+    ['terpotong tanpa satu pun kalimat lengkap', 'Karena mengkuadratkan', 'length', 'terpotong'],
+    ['kosong karena reasoning menghabiskan token', '', 'length', 'terpotong'],
+    ['content null', null, 'length', 'terpotong'],
+    ['kosong walau stop', '   ', 'stop', 'kosong'],
+    ['terlalu pendek', 'Ya.', 'stop', 'kosong'],
+    ['hanya bagian berpikir yang tidak ditutup', '<think>sedang menghitung 8 kuadrat', 'length', 'terpotong'],
+    ['diblokir filter konten', 'apa pun', 'content_filter', 'content_filter'],
+    ['galat penyedia', 'apa pun', 'error', 'error'],
+  ])('%s → cadangan, log mencatat kode & model', async (_nama, content, alasan, kode) => {
+    const catatGalat = vi.fn();
+    const h = await prosesLumi(TANYA, ENV_AI, { fetchFn: fetchRespons(content, alasan), catatGalat });
+    expect(h.data.sumber).toBe('cadangan');
+    expect(h.data.balasan.length).toBeGreaterThan(0);
+    expect(catatGalat).toHaveBeenCalledWith(kode, { alasan, model: 'contoh/model-gratis:free' });
+  });
+
+  it('jawaban utuh pendek yang baik ditampilkan apa adanya', async () => {
+    const h = await prosesLumi(TANYA, ENV_AI, { fetchFn: fetchRespons('Coba kuadratkan dulu kedua sisinya. Berapa hasilnya?') });
+    expect(h.data).toEqual({ balasan: 'Coba kuadratkan dulu kedua sisinya. Berapa hasilnya?', sumber: 'ai' });
+  });
+
+  it('jawaban terlalu panjang dipotong ≤ 600 karakter di akhir kalimat', async () => {
+    const panjang = 'Ini satu kalimat penjelasan yang cukup panjang untuk siswa. '.repeat(20);
+    const h = await prosesLumi(TANYA, ENV_AI, { fetchFn: fetchRespons(panjang) });
+    expect(h.data.balasan.length).toBeLessThanOrEqual(600);
+    expect(h.data.balasan).toMatch(/\.$/);
+  });
+
+  it('log bawaan tidak memuat key maupun isi pesan siswa', async () => {
+    const peringatan = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    await prosesLumi(chat('nama saya Budi, bagaimana cara mencari sisi miring?'), ENV_AI, { fetchFn: fetchRespons('', 'length') });
+    const log = peringatan.mock.calls.flat().join(' ');
+    peringatan.mockRestore();
+    expect(log).toContain('[lumi]');
+    expect(log).toContain('terpotong');
+    expect(log).toContain('model=contoh/model-gratis:free');
+    expect(log).not.toContain(KUNCI_PALSU);
+    expect(log).not.toContain('Budi');
+    expect(log).not.toContain('sisi miring');
+  });
+
+  it('privasi & model gratis tetap terpasang di permintaan', async () => {
+    const fetchFn = fetchRespons('Coba kuadratkan dulu kedua sisinya. Berapa hasilnya?');
+    await prosesLumi(TANYA, ENV_AI, { fetchFn });
+    const body = JSON.parse(fetchFn.mock.calls[0][1].body);
+    expect(body.provider).toEqual({ data_collection: 'deny' });
+    expect(body.model).toBe('openrouter/free');
   });
 });
