@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Lumi from '../Lumi.jsx';
 import { FAQ_LUMI } from '../../data/faqLumi.js';
-import { tanyaLumi, LABEL_SUMBER, PANJANG_MAKS_PESAN } from '../../services/lumiApi.js';
+import { tanyaLumi, cekStatusLumi, LABEL_SUMBER, PANJANG_MAKS_PESAN } from '../../services/lumiApi.js';
 import { bacaKuota, sisaKuota, tanggalHariIni } from '../../logic/kuotaLumi.js';
 
 const SAPAAN =
@@ -26,12 +26,22 @@ export default function ChatLumi({ halaman, onTutup }) {
   const [isian, setIsian] = useState('');
   const [menunggu, setMenunggu] = useState(false);
   const [sisa, setSisa] = useState(sisaAwal);
+  const [aiAktif, setAiAktif] = useState(null); // null = belum diketahui
   const kotakIsian = useRef(null);
   const ujungPesan = useRef(null);
 
   useEffect(() => {
     kotakIsian.current?.focus();
   }, []);
+
+  // Tanyakan ke server apakah chat memakai AI pihak ketiga (untuk pemberitahuan privasi)
+  useEffect(() => {
+    let aktif = true;
+    cekStatusLumi(halaman).then((status) => aktif && setAiAktif(status));
+    return () => {
+      aktif = false;
+    };
+  }, [halaman]);
 
   useEffect(() => {
     ujungPesan.current?.scrollIntoView?.({ block: 'end' });
@@ -111,6 +121,12 @@ export default function ChatLumi({ halaman, onTutup }) {
           Kirim
         </button>
       </form>
+      {/* Pemberitahuan tampil kecuali server memastikan AI tidak aktif */}
+      {aiAktif !== false && (
+        <p className="chat-lumi__catatan chat-lumi__catatan--ai">
+          ⚠️ Pertanyaan bebas dapat diproses oleh layanan AI pihak ketiga (OpenRouter). Percakapan tidak disimpan oleh PythaPals.
+        </p>
+      )}
       <p className="chat-lumi__catatan">
         Pertanyaan bebas tersisa hari ini: <strong>{sisa}</strong>. Pertanyaan cepat tidak mengurangi kuota.
         Jangan menulis nama lengkap atau data pribadi.

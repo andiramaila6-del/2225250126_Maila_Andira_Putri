@@ -11,6 +11,9 @@ const BALASAN_SOKRATIK = [
   'Coba tuliskan rumusnya dulu: a² + b² = c². Angka mana yang masuk ke a, b, dan c?',
 ];
 
+export const BALASAN_SOAL_TES =
+  'Sepertinya angka di pertanyaanmu mirip soal pretest/posttest. Soal tes dikerjakan sendiri, ya! Untuk berlatih, coba soal di halaman Latihan. Bagian mana dari konsep Pythagoras yang ingin kamu pahami?';
+
 export const BALASAN_DI_LUAR_TOPIK =
   'Hmm, Lumi hanya bisa membantu soal Tripel Pythagoras dan segitiga siku-siku. Ada bagian dari materi yang ingin kamu tanyakan?';
 

@@ -22,7 +22,7 @@ Aplikasi web pembelajaran interaktif tentang Tripel Pythagoras untuk siswa SMP k
 - 🔬 **Lab Tripel** — masukkan tiga bilangan, lihat proses pemeriksaan dan segitiganya
 - ✏️ **Latihan** 3 level dengan umpan balik yang menjelaskan letak kesalahan
 - 🧭 **Panel Bantuan Lumi** — petunjuk bertahap (5 tingkat) tanpa membocorkan jawaban; bekerja offline
-- 💬 **Tanya Lumi** — chat di Materi, Latihan, Lab (tidak tersedia saat pretest/posttest); saat ini **mode uji (mock)**, tanpa AI
+- 💬 **Tanya Lumi** — chat di Materi, Latihan, Lab (tidak tersedia saat pretest/posttest). Memakai AI gratis OpenRouter bila `LUMI_MODE=ai`; tanpa itu berjalan dalam mode uji (mock)
 - 📝 **Pretest & Posttest** — instrumen literasi matematika, jawaban bisa diunduh untuk guru
 - 🎮 **Zona Bermain** — Benar atau Salah?, Misi Sisi Miring, Pemburu Tripel
 - 🏆 **Hasil Belajar** — nilai, riwayat, lencana, dan bintang
@@ -54,12 +54,16 @@ npm run preview   # mencoba hasil build, termasuk fitur PWA
    - Pertanyaan lain, mis. "aku bingung soal tangga" → label 🧪 Lumi mode uji (dari server lokal `/api/lumi`).
 4. Server `/api/lumi` di localhost dijalankan otomatis oleh `npm run dev`. Vercel CLI tidak perlu dipasang.
 
-### Aturan API key (untuk Tahap 4 nanti)
+### Aturan API key & mengaktifkan AI
 - **Jangan** menulis API key di kode, di `.env.example`, atau di GitHub.
 - Di laptop: salin `.env.example` menjadi `.env.local` (otomatis diabaikan Git).
 - Di Vercel: Project Settings → Environment Variables → `OPENROUTER_API_KEY`.
 - **Jangan** memakai awalan `VITE_` karena nilainya akan ikut terkirim ke browser.
-- Saat ini (Tahap 3) key **tidak dibutuhkan**; server selalu berjalan dalam mode mock.
+- AI **aktif hanya jika** `LUMI_MODE=ai` **dan** `OPENROUTER_API_KEY` terisi. Tanpa keduanya, Lumi berjalan dalam mode mock.
+- Mengaktifkan di Vercel: tambahkan `LUMI_MODE=ai` di Environment Variables, lalu **Redeploy**. Mematikan: ubah menjadi `mock`, lalu Redeploy.
+- Mencoba AI di laptop: buat `.env.local` berisi `OPENROUTER_API_KEY=…` dan `LUMI_MODE=ai`, lalu jalankan ulang `npm run dev`.
+- Hanya model gratis (`openrouter/free` atau `…:free`) yang dipakai. Batas gratis OpenRouter adalah 50 permintaan/hari untuk seluruh akun. Jika terlampaui, Lumi otomatis menjawab tanpa AI.
+- Privasi: di openrouter.ai/settings/privacy, **jangan** mengizinkan penyedia yang menyimpan atau melatih model dengan data. Kode juga meminta `data_collection: "deny"` di setiap permintaan.
 
 ### Mencoba di HP Android
 1. Pastikan HP dan laptop tersambung ke **Wi-Fi yang sama**.

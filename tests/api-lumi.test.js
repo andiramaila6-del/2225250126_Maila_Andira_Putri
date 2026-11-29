@@ -8,8 +8,9 @@ import { buatPromptSistem } from '../api/_lib/promptLumi.js';
 import { LEVEL_LATIHAN } from '../src/data/soalLatihan.js';
 import { daftarKunci, bocorkanJawaban, TINGKAT_MAKS } from '../src/logic/tutor.js';
 
-// Kunci PALSU khusus pengujian — memastikan nilainya tidak pernah keluar di respons
-const ENV_UJI = { OPENROUTER_API_KEY: 'sk-or-v1-KUNCI-PALSU-UNTUK-UJI', LUMI_MODE: 'ai' };
+// Kunci PALSU khusus pengujian — memastikan nilainya tidak pernah keluar di respons.
+// LUMI_MODE 'mock': file ini menguji mode mock; mode AI diuji di tests/openrouter.test.js.
+const ENV_UJI = { OPENROUTER_API_KEY: 'sk-or-v1-KUNCI-PALSU-UNTUK-UJI', LUMI_MODE: 'mock' };
 
 function resTiruan() {
   const r = { statusCode: 200, header: {}, isi: null };
@@ -44,7 +45,7 @@ describe('validasi permintaan', () => {
 });
 
 describe('mode mock', () => {
-  it('Tahap 3 selalu mock, walau env meminta ai', () => {
+  it('mock bila LUMI_MODE bukan ai, walau key terisi', () => {
     expect(tentukanModeServer(ENV_UJI)).toBe('mock');
   });
 

@@ -6,12 +6,21 @@ Versi 0.2 · Selaras dengan ARCHITECTURE.md v0.2 · Diperbarui 29 Nov 2026
 > Progres siswa tetap di `localStorage`; **tetap tanpa database dan tanpa Supabase**.
 > Bagian §1 di bawah adalah keputusan awal v1 dan tetap berlaku untuk semua fitur selain chat Lumi.
 
-## 0. Server Lumi — `POST /api/lumi` (mode mock, Tahap 3)
+## 0. Server Lumi — `POST /api/lumi` (mode mock / mode AI)
 
 **Tempat berjalan:** Vercel Serverless Function `api/lumi.js` (domain yang sama dengan aplikasi, jadi tanpa CORS).
 Di laptop, `npm run dev` menjalankan kode yang sama lewat plugin `scripts/vite-plugin-lumi.mjs`. Vercel CLI tidak diperlukan.
 
-**Status:** server **selalu** berjalan dalam mode `mock`, yaitu tanpa AI dan tanpa API key. Integrasi OpenRouter (Tahap 4) **belum dibuat** dan menunggu persetujuan pemilik proyek.
+**Mode server** (`tentukanModeServer`, `api/_lib/inti.js`):
+- `ai` **hanya jika** `LUMI_MODE=ai` **dan** `OPENROUTER_API_KEY` terisi.
+- Selain itu `mock` (tanpa AI). Mengubah `LUMI_MODE` menjadi `mock` mematikan AI tanpa mengubah kode. Di Vercel perlu redeploy setelah env diubah.
+
+**Mode AI (OpenRouter)** hanya dipakai untuk **chat bebas**. Tutor RMT (mode `tutor`) **selalu** berbasis aturan.
+- **Model:** bawaannya `openrouter/free`. `LUMI_MODELS` (opsional, maks. 3) hanya menerima `openrouter/free` atau ID berakhiran `:free`; model lain dibuang oleh kode. Model berbayar tidak pernah dipakai.
+- **Privasi permintaan:** `provider: { data_collection: "deny" }`, artinya hanya penyedia yang tidak menyimpan atau melatih model dengan data. Nama, email, no. HP, nama sekolah, dan angka panjang (NIS/NISN) disamarkan dulu (`api/_lib/privasi.js`). PythaPals tidak menyimpan percakapan di mana pun.
+- **Batas OpenRouter (tanpa top-up):** 20 permintaan/menit dan 50/hari untuk **seluruh** akun; jika terlampaui → 429.
+- **Tidak dikirim ke AI:** pertanyaan di luar topik (di awal percakapan) dan pertanyaan yang memuat ≥ 2 angka dari satu soal pretest/posttest (`miripSoalInstrumen`, membaca `instrumen.js` tanpa mengubahnya). Keduanya dijawab sopan oleh aturan (sumber `aturan`).
+- **Jika OpenRouter gagal** (429, 401, 402, 404, 5xx, jaringan, waktu habis ±9 detik, jawaban kosong) → jawaban mode uji dengan sumber `cadangan`. Log hanya mencatat kode galat, tanpa key dan tanpa isi pesan.
 
 ### Permintaan
 ```json
@@ -25,7 +34,7 @@ Di laptop, `npm run dev` menjalankan kode yang sama lewat plugin `scripts/vite-p
 ```
 | Kolom | Aturan |
 |---|---|
-| `mode` | `"chat"` atau `"tutor"` |
+| `mode` | `"chat"`, `"tutor"`, atau `"status"` (menanyakan apakah AI aktif → `{ "aiAktif": true/false }`, untuk pemberitahuan privasi) |
 | `pesan` | wajib untuk chat, 1–300 karakter |
 | `halaman` | wajib, diawali `/` |
 | `konteks` | opsional; `idSoal` wajib untuk tutor. Isinya id soal latihan (`"2.3"`) atau kartu coba materi (`"materi:<bagian>:<urutanKartu>"`). `tingkat` bernilai 0–4 |
@@ -34,7 +43,7 @@ Di laptop, `npm run dev` menjalankan kode yang sama lewat plugin `scripts/vite-p
 ### Respons
 | Status | Isi | Kapan |
 |---|---|---|
-| 200 | `{ "balasan": "...", "sumber": "mock" / "aturan" / "ai" }` (+ `tingkat` untuk tutor) | berhasil |
+| 200 | `{ "balasan": "...", "sumber": "mock" / "aturan" / "ai" / "cadangan" }` (+ `tingkat` untuk tutor) | berhasil |
 | 400 | `{ "galat": "..." }` | input tidak valid |
 | 403 | `{ "galat": "..." }` | `halaman` diawali `/tes`: Lumi tidak membantu pretest/posttest |
 | 405 | `{ "galat": "..." }` | metode selain POST |
@@ -44,7 +53,7 @@ Semua respons memakai header `Cache-Control: no-store`. Service worker PWA tidak
 
 ### Pengaman
 - **Tidak membocorkan jawaban:** balasan diperiksa terhadap kunci soal (`api/_lib/pengaman.js`). Jika balasan menyebut kunci, balasan diganti dengan petunjuk dari tutor berbasis aturan.
-- **API key** (kelak) hanya dibaca dari `process.env.OPENROUTER_API_KEY` di server. Tempatnya hanya di Environment Variables Vercel dan di `.env.local` di laptop (diabaikan Git). Variabel ini **tidak boleh** memakai awalan `VITE_`. Uji otomatis memastikan nilai key tidak pernah muncul di respons.
+- **API key** hanya dibaca dari `process.env.OPENROUTER_API_KEY` di server. Tempatnya hanya di Environment Variables Vercel dan di `.env.local` di laptop (diabaikan Git). Variabel ini **tidak boleh** memakai awalan `VITE_`. Uji otomatis memastikan nilai key tidak pernah muncul di respons.
 
 ### Alur di perangkat siswa (`src/services/lumiApi.js`)
 1. **FAQ lokal**: jika cocok, dijawab langsung (sumber `faq`). Tidak memakai kuota dan bisa offline.
@@ -53,7 +62,9 @@ Semua respons memakai header `Cache-Control: no-store`. Service worker PWA tidak
 4. **Kirim ke `/api/lumi`** dengan batas waktu ±12 detik.
 5. **Gagal**: jawaban cadangan.
 
-Kuota hanya berkurang jika `sumber === "ai"`. FAQ, mode mock, dan tutor berbasis aturan tidak mengurangi kuota.
+Kuota hanya berkurang jika `sumber === "ai"`. FAQ, mode mock, jawaban `aturan`, jawaban `cadangan`, dan tutor berbasis aturan tidak mengurangi kuota.
+
+Saat chat dibuka, aplikasi memanggil `mode: "status"`. Pemberitahuan "pertanyaan bebas dapat diproses oleh layanan AI pihak ketiga (OpenRouter)" tampil **kecuali** server memastikan AI tidak aktif.
 
 
 ## 1. Keputusan untuk Versi 1: **Tidak Ada Backend**

@@ -6,7 +6,7 @@ import { TINGKAT_MAKS } from '../../src/logic/tutor.js';
 
 export const PANJANG_MAKS_PESAN = 300;
 export const RIWAYAT_MAKS = 6;
-const MODE_SAH = ['chat', 'tutor'];
+const MODE_SAH = ['chat', 'tutor', 'status']; // status = menanyakan apakah mode AI aktif
 const PERAN_SAH = ['siswa', 'lumi'];
 
 function gagal(status, galat) {
@@ -22,7 +22,7 @@ export function validasiPermintaan(body) {
 
   const { mode, pesan, halaman, konteks, riwayat } = body;
 
-  if (!MODE_SAH.includes(mode)) return gagal(400, 'Mode harus "chat" atau "tutor".');
+  if (!MODE_SAH.includes(mode)) return gagal(400, 'Mode harus "chat", "tutor", atau "status".');
   if (typeof halaman !== 'string' || !halaman.startsWith('/')) return gagal(400, 'Halaman tidak valid.');
   // Pretest/posttest harus dikerjakan mandiri → Lumi menolak membantu
   if (halamanTes(halaman)) return gagal(403, 'Lumi tidak membantu saat pretest/posttest. Semangat mengerjakan sendiri!');

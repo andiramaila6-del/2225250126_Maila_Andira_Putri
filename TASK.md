@@ -56,6 +56,9 @@ Rencana bertahap. Setiap tahap menunggu persetujuan pemilik proyek.
 - [x] Tahap 2 — Tutor RMT berbasis aturan: Panel Bantuan Lumi (5 tingkat) menggantikan tombol "💡 Butuh petunjuk?". Teks petunjuk lama tetap dipakai sebagai tingkat 3. Kolom `kode` jenis kesalahan ditambahkan di diagnosis.
 - [x] Tahap 3 — Server `/api/lumi` **mode mock** (tanpa API key), FAQ lokal, kuota lunak 5/hari, tombol "Tanya Lumi" hanya di Materi, Latihan, dan Eksplorasi, plugin dev untuk localhost
 - [ ] Uji manual Panel Bantuan & chat di laptop dan HP *(oleh pemilik proyek)*
-- [!] Tahap 4 — Integrasi OpenRouter `:free`. **Menunggu persetujuan.** Perlu: API key di Vercel Environment Variables, pengaturan privasi penyedia model, dan izin sekolah karena pengguna di bawah umur.
+- [x] Tahap 4 — Integrasi OpenRouter `:free` (disetujui 29 Nov 2026): mode AI via `LUMI_MODE=ai`, model `openrouter/free`, `data_collection: "deny"`, penyamaran data pribadi, penolakan soal mirip pretest, fallback otomatis. 215 uji lolos.
+- [ ] Commit, push, dan deploy Tahap 4 *(menunggu persetujuan)*
+- [ ] Tambah `LUMI_MODE=ai` di Vercel lalu Redeploy; uji chat di pythapals.vercel.app *(oleh pemilik proyek)*
+- [ ] Periksa openrouter.ai/settings/privacy: jangan izinkan penyedia yang menyimpan/melatih data *(oleh pemilik proyek)*
 - [!] Tinjau teks bantuan (`src/data/bantuanLumi.js`) & FAQ (`src/data/faqLumi.js`). Keduanya **DRAF** buatan Claude.
 - [!] Catatan lama yang belum diperbaiki: latihan 3.2 (24 × 7 → 25) dan 3.3 (√625) bersinggungan dengan angka instrumen (lihat docs/ANALISIS_PEMETAAN_SUMBER.md, P1)

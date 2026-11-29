@@ -445,6 +445,7 @@ button.item-level:hover:not(:disabled) { border-color: var(--lavender); }
 .chat-lumi__form { display: flex; gap: 8px; }
 .chat-lumi__form .isian__kotak { flex: 1; min-width: 0; }
 .chat-lumi__catatan { margin: 0; font-size: 0.72rem; color: var(--teks-lembut); }
+.chat-lumi__catatan--ai { padding: 6px 8px; border-radius: 10px; background: var(--kuning-muda); color: var(--teks); }
 @media (min-width: 900px) {
   .tombol-tanya-lumi { bottom: var(--j-3); right: var(--j-3); }
   .chat-lumi { left: auto; right: var(--j-3); bottom: var(--j-3); width: 380px; }

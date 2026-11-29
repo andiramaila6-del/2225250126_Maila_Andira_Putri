@@ -65,7 +65,8 @@ npm run ikon      # membuat ulang ikon PWA dari gambar Lumi
 **Lumi** — segitiga siku-siku bercahaya (lihat DESIGN.md §2). Pakai komponen `<Lumi ekspresi="menyapa|berpikir|semangat|bangga" />`.
 
 ## Lumi Hibrida (dicatat 29 Nov 2026)
-- Status: Tahap 2 (tutor berbasis aturan) & Tahap 3 (server `/api/lumi` **mode mock**) selesai. **Tahap 4 (OpenRouter) belum boleh dikerjakan** tanpa persetujuan pemilik proyek.
+- Status: Tahap 2 (tutor aturan), 3 (server mock), dan 4 (OpenRouter, kode) selesai. AI aktif hanya jika `LUMI_MODE=ai` + key. **Hanya** model `openrouter/free` / `…:free`; `provider.data_collection: "deny"`; data pribadi disamarkan (`api/_lib/privasi.js`); percakapan tidak disimpan di mana pun.
+- Tutor (mode `tutor`) tidak pernah memakai AI. Chat yang mirip soal pretest (`miripSoalInstrumen`) atau di luar topik tidak dikirim ke AI. Jika AI gagal → sumber `cadangan` (tanpa kuota).
 - Tutor: `src/logic/tutor.js` + `src/data/bantuanLumi.js`; UI `src/components/lumi/PanelBantuan.jsx`. Petunjuk **tidak boleh** menyebut jawaban akhir (dijaga `tests/tutor.test.js`).
 - "Tanya Lumi" hanya di Materi, Latihan, Eksplorasi (`src/logic/aksesLumi.js`); server menolak halaman `/tes` (403).
 - Kuota lunak 5 permintaan AI/perangkat/hari; FAQ, mock, dan tutor aturan tidak memakai kuota.

@@ -22,6 +22,7 @@ export const LABEL_SUMBER = {
   aturan: '🧭 Petunjuk Lumi',
   ai: '✨ Lumi AI',
   offline: '📴 Lumi offline',
+  cadangan: '🧭 Lumi (tanpa AI)',
   kuota: '⏳ Kuota hari ini habis',
 };
 
@@ -39,6 +40,32 @@ function penyimpananAman() {
     return globalThis.localStorage ?? null;
   } catch {
     return null;
+  }
+}
+
+/**
+ * Menanyakan ke server apakah chat memakai AI pihak ketiga (untuk pemberitahuan privasi).
+ * Mengembalikan true / false, atau null bila tidak diketahui (offline, galat, waktu habis).
+ * Tidak memakai kuota.
+ */
+export async function cekStatusLumi(halaman, { fetchFn = globalThis.fetch, batasWaktu = 5000 } = {}) {
+  if (typeof fetchFn !== 'function') return null;
+  const pengendali = new AbortController();
+  const pewaktu = setTimeout(() => pengendali.abort(), batasWaktu);
+  try {
+    const respons = await fetchFn(ALAMAT_API, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ mode: 'status', halaman }),
+      signal: pengendali.signal,
+    });
+    if (!respons.ok) return null;
+    const data = await respons.json();
+    return typeof data?.aiAktif === 'boolean' ? data.aiAktif : null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(pewaktu);
   }
 }
 

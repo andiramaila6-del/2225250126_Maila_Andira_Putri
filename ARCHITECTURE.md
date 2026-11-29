@@ -51,9 +51,11 @@ PythaPals_Pembelajaran_Tripel_Pythagoras/
 ├── api/                      ← SERVER (Vercel Serverless Function)
 │   ├── lumi.js               ← POST /api/lumi (pintu HTTP)
 │   └── _lib/                 ← awalan "_" = bukan alamat publik
-│       ├── inti.js           ← prosesLumi: validasi → mock/tutor → pengaman
+│       ├── inti.js           ← prosesLumi: validasi → tutor / chat (mock atau AI) → pengaman
 │       ├── validasi.js  pengaman.js  mock.js
-│       └── promptLumi.js     ← prompt karakter Lumi (disiapkan, belum dipakai)
+│       ├── openrouter.js     ← panggilan OpenRouter (model :free saja, data_collection deny)
+│       ├── privasi.js        ← menyamarkan nama/email/no. HP/sekolah sebelum dikirim ke AI
+│       └── promptLumi.js     ← prompt karakter Lumi (pesan sistem untuk AI)
 ├── scripts/
 │   ├── buat-ikon.mjs         ← membuat ikon PWA dari gambar Lumi
 │   └── vite-plugin-lumi.mjs  ← /api/lumi di localhost saat npm run dev
@@ -102,6 +104,7 @@ PythaPals_Pembelajaran_Tripel_Pythagoras/
     ├── halaman.test.js       ← semua halaman bisa dirender
     ├── tutor.test.js  faq.test.js  lumiApi.test.js
     ├── api-lumi.test.js      ← server: 400/403/405, mock, key tidak bocor
+    ├── openrouter.test.js    ← mode AI: model gratis, privasi, cadangan, pengaman pretest
     └── lumi-tampilan.test.js ← Panel Bantuan & tombol Tanya Lumi
 ```
 
@@ -224,4 +227,6 @@ Tombol **"❓ Kenapa jawabanku salah?"** memakai `kode` diagnosis (§6): penjela
 **b. Chat "Tanya Lumi"**. Tombol melayang hanya tampil di `/materi`, `/latihan`, dan `/eksplorasi` (`src/logic/aksesLumi.js`). Alurnya dijelaskan di API.md §0.
 FAQ lokal memakai **pencarian linear dengan skor**: frasa utuh bernilai 2 dan kata bernilai 1. Perangkat menjawab sendiri jika skor ≥ 2; server mode uji memakai ambang 1.
 
-**c. Server** `api/lumi.js` → `api/_lib/inti.js`. Satu kode inti dipakai oleh Vercel, oleh `npm run dev` (plugin Vite), dan oleh Vitest. Pada Tahap 3 mode server selalu `mock`.
+**c. Server** `api/lumi.js` → `api/_lib/inti.js`. Satu kode inti dipakai oleh Vercel, oleh `npm run dev` (plugin Vite), dan oleh Vitest. Mode `ai` aktif hanya jika `LUMI_MODE=ai` dan `OPENROUTER_API_KEY` ada. Jika tidak, mode `mock`. Rinciannya ada di API.md §0.
+
+**d. Pengaman soal pretest** (`miripSoalInstrumen`): untuk tiap soal instrumen, kumpulkan angka di teks soal, kunci jawaban, dan kuadratnya. Pesan yang memuat ≥ 2 angka dari **satu** soal yang sama tidak dikirim ke AI (pencarian linear).

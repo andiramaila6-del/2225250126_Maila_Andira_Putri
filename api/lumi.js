@@ -1,7 +1,7 @@
 // api/lumi.js
 // Vercel Serverless Function → alamat publik: POST /api/lumi
 // Hanya "pintu" HTTP. Semua logika ada di api/_lib/inti.js.
-// API key (kelak) dibaca dari process.env di SERVER, tidak pernah dikirim ke browser.
+// API key dibaca dari process.env di SERVER (lihat api/_lib/openrouter.js), tidak pernah dikirim ke browser.
 import { prosesLumi } from './_lib/inti.js';
 
 export default async function handler(req, res) {
