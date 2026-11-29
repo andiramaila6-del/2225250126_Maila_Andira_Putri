@@ -1,6 +1,60 @@
 # API — PythaPals
 
-Versi 0.1 · Selaras dengan ARCHITECTURE.md v0.1
+Versi 0.2 · Selaras dengan ARCHITECTURE.md v0.2 · Diperbarui 29 Nov 2026
+
+> **Pembaruan 29 Nov 2026:** PythaPals kini punya **satu** fungsi server kecil, `POST /api/lumi`, untuk chat Lumi (§0).
+> Progres siswa tetap di `localStorage`; **tetap tanpa database dan tanpa Supabase**.
+> Bagian §1 di bawah adalah keputusan awal v1 dan tetap berlaku untuk semua fitur selain chat Lumi.
+
+## 0. Server Lumi — `POST /api/lumi` (mode mock, Tahap 3)
+
+**Tempat berjalan:** Vercel Serverless Function `api/lumi.js` (domain yang sama dengan aplikasi, jadi tanpa CORS).
+Di laptop, `npm run dev` menjalankan kode yang sama lewat plugin `scripts/vite-plugin-lumi.mjs`. Vercel CLI tidak diperlukan.
+
+**Status:** server **selalu** berjalan dalam mode `mock`, yaitu tanpa AI dan tanpa API key. Integrasi OpenRouter (Tahap 4) **belum dibuat** dan menunggu persetujuan pemilik proyek.
+
+### Permintaan
+```json
+{
+  "mode": "chat",
+  "pesan": "cara cari sisi miring?",
+  "halaman": "/materi",
+  "konteks": { "idSoal": "2.2", "tingkat": 1, "kodeKesalahan": "lupaAkar" },
+  "riwayat": [{ "peran": "siswa", "teks": "..." }]
+}
+```
+| Kolom | Aturan |
+|---|---|
+| `mode` | `"chat"` atau `"tutor"` |
+| `pesan` | wajib untuk chat, 1–300 karakter |
+| `halaman` | wajib, diawali `/` |
+| `konteks` | opsional; `idSoal` wajib untuk tutor. Isinya id soal latihan (`"2.3"`) atau kartu coba materi (`"materi:<bagian>:<urutanKartu>"`). `tingkat` bernilai 0–4 |
+| `riwayat` | opsional, maks. 6 pesan, `peran`: `siswa` atau `lumi` |
+
+### Respons
+| Status | Isi | Kapan |
+|---|---|---|
+| 200 | `{ "balasan": "...", "sumber": "mock" / "aturan" / "ai" }` (+ `tingkat` untuk tutor) | berhasil |
+| 400 | `{ "galat": "..." }` | input tidak valid |
+| 403 | `{ "galat": "..." }` | `halaman` diawali `/tes`: Lumi tidak membantu pretest/posttest |
+| 405 | `{ "galat": "..." }` | metode selain POST |
+| 500 | `{ "galat": "..." }` | gangguan server (detail tidak ditampilkan) |
+
+Semua respons memakai header `Cache-Control: no-store`. Service worker PWA tidak melayani `/api/*` dari cache.
+
+### Pengaman
+- **Tidak membocorkan jawaban:** balasan diperiksa terhadap kunci soal (`api/_lib/pengaman.js`). Jika balasan menyebut kunci, balasan diganti dengan petunjuk dari tutor berbasis aturan.
+- **API key** (kelak) hanya dibaca dari `process.env.OPENROUTER_API_KEY` di server. Tempatnya hanya di Environment Variables Vercel dan di `.env.local` di laptop (diabaikan Git). Variabel ini **tidak boleh** memakai awalan `VITE_`. Uji otomatis memastikan nilai key tidak pernah muncul di respons.
+
+### Alur di perangkat siswa (`src/services/lumiApi.js`)
+1. **FAQ lokal**: jika cocok, dijawab langsung (sumber `faq`). Tidak memakai kuota dan bisa offline.
+2. **Kuota lunak**: 5 pertanyaan AI per perangkat per hari (`localStorage` kunci `pythapals:lumi-kuota`).
+3. **Offline**: jawaban cadangan.
+4. **Kirim ke `/api/lumi`** dengan batas waktu ±12 detik.
+5. **Gagal**: jawaban cadangan.
+
+Kuota hanya berkurang jika `sumber === "ai"`. FAQ, mode mock, dan tutor berbasis aturan tidak mengurangi kuota.
+
 
 ## 1. Keputusan untuk Versi 1: **Tidak Ada Backend**
 

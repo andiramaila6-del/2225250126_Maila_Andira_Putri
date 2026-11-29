@@ -54,5 +54,20 @@ npm run ikon      # membuat ulang ikon PWA dari gambar Lumi
 - `src/data/instrumen.js` berisi teks instrumen ASLI — **jangan diubah tanpa persetujuan**.
 - Angka pada contoh/latihan/permainan harus berbeda dari instrumen (hindari 6-8-10, 6-8-11, 9-12-15, 10-24-26, 7-24-25, 7-24-26) agar pretest–posttest tidak bocor.
 
+## Landasan Teori & Data (dicatat 29 Nov 2026)
+- **RMT** (Kinard & Kozulin, 2008) → landasan **model pembelajaran**. Lihat RMT.md.
+- **Cognitive Load** → landasan **pengukuran beban kognitif**. Lihat BEBAN_KOGNITIF.md (belum diperbarui; tunggu instruksi).
+- **Wawancara S01** → data **kebutuhan siswa** (PRD.md §3).
+- **Kuesioner Harian Cognitive Load** (dokumen dosen, 10 butir, skala 1–9) → instrumen yang **kemungkinan** dipakai dalam uji coba. **Belum dikonfirmasi wajib** oleh dosen — jangan diklaim wajib, jangan diubah isinya, jangan dibuat fiturnya sebelum ada konfirmasi.
+- Dokumen sumber asli disimpan di `docs/sumber/` (lihat README di sana).
+
 ## Maskot
 **Lumi** — segitiga siku-siku bercahaya (lihat DESIGN.md §2). Pakai komponen `<Lumi ekspresi="menyapa|berpikir|semangat|bangga" />`.
+
+## Lumi Hibrida (dicatat 29 Nov 2026)
+- Status: Tahap 2 (tutor berbasis aturan) & Tahap 3 (server `/api/lumi` **mode mock**) selesai. **Tahap 4 (OpenRouter) belum boleh dikerjakan** tanpa persetujuan pemilik proyek.
+- Tutor: `src/logic/tutor.js` + `src/data/bantuanLumi.js`; UI `src/components/lumi/PanelBantuan.jsx`. Petunjuk **tidak boleh** menyebut jawaban akhir (dijaga `tests/tutor.test.js`).
+- "Tanya Lumi" hanya di Materi, Latihan, Eksplorasi (`src/logic/aksesLumi.js`); server menolak halaman `/tes` (403).
+- Kuota lunak 5 permintaan AI/perangkat/hari; FAQ, mock, dan tutor aturan tidak memakai kuota.
+- API key hanya di Vercel Environment Variables & `.env.local`. Tanpa awalan `VITE_`. Jangan pernah di kode/GitHub.
+- Kode server di `api/`; bagian bersama di `api/_lib/` (bukan rute publik). Uji lokal lewat `scripts/vite-plugin-lumi.mjs`.

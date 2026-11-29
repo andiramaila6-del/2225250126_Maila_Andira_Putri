@@ -1,0 +1,99 @@
+// src/services/lumiApi.js
+// Penghubung antara chat Lumi (tampilan) dan server /api/lumi.
+// API key TIDAK PERNAH ada di sini — frontend hanya memanggil server milik PythaPals sendiri.
+//
+// Alur tanyaLumi (berurutan, berhenti di langkah pertama yang berhasil):
+//   1. FAQ lokal cocok?          → jawab langsung (sumber 'faq', tanpa kuota, bisa offline)
+//   2. Kuota harian habis?       → beri tahu siswa, arahkan ke FAQ & tombol bantuan soal
+//   3. Perangkat offline?        → jawaban cadangan (sumber 'offline')
+//   4. Kirim ke /api/lumi        → batas waktu ±12 detik
+//   5. Gagal / waktu habis?      → jawaban cadangan (sumber 'offline')
+// Kuota hanya berkurang bila server menjawab dengan sumber 'ai' (mode mock tidak mengurangi kuota).
+import { cariJawabanFaq, topikRelevan } from '../logic/faq.js';
+import { bacaKuota, simpanKuota, normalisasiKuota, sisaKuota, tambahPemakaian, tanggalHariIni } from '../logic/kuotaLumi.js';
+
+export const ALAMAT_API = '/api/lumi';
+export const BATAS_WAKTU_MS = 12000;
+export const PANJANG_MAKS_PESAN = 300;
+
+export const LABEL_SUMBER = {
+  faq: '📚 FAQ Lumi',
+  mock: '🧪 Lumi mode uji',
+  aturan: '🧭 Petunjuk Lumi',
+  ai: '✨ Lumi AI',
+  offline: '📴 Lumi offline',
+  kuota: '⏳ Kuota hari ini habis',
+};
+
+export function jawabanCadangan(pesan) {
+  return topikRelevan(pesan)
+    ? 'Lumi sedang tidak bisa terhubung. Sambil menunggu, coba tombol "🤔 Aku bingung mulai dari mana" di bawah soal, atau tanyakan hal seperti "apa itu sisi miring?".'
+    : 'Lumi sedang tidak bisa terhubung. Yuk kembali ke Tripel Pythagoras dulu. Bagian mana yang ingin kamu pahami?';
+}
+
+export const PESAN_KUOTA_HABIS =
+  'Pertanyaan bebas untuk hari ini sudah habis (5 per hari). Kamu masih bisa memakai pertanyaan cepat di bawah, atau tombol bantuan Lumi di setiap soal. Besok kuotanya penuh lagi!';
+
+function penyimpananAman() {
+  try {
+    return globalThis.localStorage ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * @param {{ pesan: string, halaman: string, riwayat?: {peran:'siswa'|'lumi', teks:string}[] }} permintaan
+ * @param {object} [deps] dapat diganti saat pengujian: fetchFn, penyimpanan, hariIni, online, batasWaktu
+ * @returns {Promise<{ balasan: string, sumber: string, sisa: number }>}
+ */
+export async function tanyaLumi({ pesan, halaman, riwayat = [] }, deps = {}) {
+  const {
+    fetchFn = globalThis.fetch,
+    penyimpanan = penyimpananAman(),
+    hariIni = tanggalHariIni(),
+    online = globalThis.navigator?.onLine ?? true,
+    batasWaktu = BATAS_WAKTU_MS,
+  } = deps;
+
+  const teks = String(pesan ?? '').trim().slice(0, PANJANG_MAKS_PESAN);
+  const kuota = normalisasiKuota(bacaKuota(penyimpanan), hariIni);
+  const sisa = sisaKuota(kuota, hariIni);
+
+  // 1. FAQ lokal
+  const faq = cariJawabanFaq(teks, { ambang: 2 });
+  if (faq) return { balasan: faq.jawaban, sumber: 'faq', sisa };
+
+  // 2. Kuota
+  if (sisa <= 0) return { balasan: PESAN_KUOTA_HABIS, sumber: 'kuota', sisa: 0 };
+
+  // 3. Offline
+  if (!online || typeof fetchFn !== 'function') return { balasan: jawabanCadangan(teks), sumber: 'offline', sisa };
+
+  // 4. Server, dengan batas waktu
+  const pengendali = new AbortController();
+  const pewaktu = setTimeout(() => pengendali.abort(), batasWaktu);
+  try {
+    const respons = await fetchFn(ALAMAT_API, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ mode: 'chat', pesan: teks, halaman, riwayat: riwayat.slice(-6) }),
+      signal: pengendali.signal,
+    });
+    if (!respons.ok) throw new Error(`Status ${respons.status}`);
+    const data = await respons.json();
+    if (typeof data?.balasan !== 'string' || !data.balasan.trim()) throw new Error('Balasan kosong');
+
+    let sisaBaru = sisa;
+    if (data.sumber === 'ai') {
+      simpanKuota(tambahPemakaian(kuota, hariIni), penyimpanan);
+      sisaBaru = sisa - 1;
+    }
+    return { balasan: data.balasan, sumber: data.sumber ?? 'mock', sisa: sisaBaru };
+  } catch {
+    // 5. Cadangan
+    return { balasan: jawabanCadangan(teks), sumber: 'offline', sisa };
+  } finally {
+    clearTimeout(pewaktu);
+  }
+}

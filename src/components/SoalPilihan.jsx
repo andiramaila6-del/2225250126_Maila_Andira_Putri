@@ -1,13 +1,13 @@
 // src/components/SoalPilihan.jsx
-// Satu soal pilihan ganda + petunjuk + umpan balik + pembahasan.
+// Satu soal pilihan ganda + Panel Bantuan Lumi + umpan balik + pembahasan.
 // onJawab(benar) dipanggil SEKALI, saat siswa pertama kali menjawab (untuk skor).
 import { useState } from 'react';
 import KartuUmpanBalik from './KartuUmpanBalik.jsx';
 import Pembahasan from './Pembahasan.jsx';
+import PanelBantuan from './lumi/PanelBantuan.jsx';
 
 export default function SoalPilihan({ soal, onJawab, bolehUlang = false }) {
   const [pilihan, setPilihan] = useState(null);
-  const [lihatPetunjuk, setLihatPetunjuk] = useState(false);
   const [sudahDinilai, setSudahDinilai] = useState(false);
 
   const sudahMenjawab = pilihan !== null;
@@ -39,19 +39,15 @@ export default function SoalPilihan({ soal, onJawab, bolehUlang = false }) {
         })}
       </div>
 
-      {!sudahMenjawab && soal.petunjuk && !lihatPetunjuk && (
-        <button className="tombol tombol--teks" onClick={() => setLihatPetunjuk(true)}>
-          💡 Butuh petunjuk?
-        </button>
-      )}
-      {!sudahMenjawab && lihatPetunjuk && <KartuUmpanBalik jenis="petunjuk">{soal.petunjuk}</KartuUmpanBalik>}
-
       {sudahMenjawab && (
         <KartuUmpanBalik jenis={benar ? 'benar' : 'salah'}>
           {!benar && <p>Jawaban yang tepat: <strong>{soal.kunci}</strong>.</p>}
           {soal.pembahasan && <Pembahasan isi={soal.pembahasan} />}
         </KartuUmpanBalik>
       )}
+
+      {/* Bantuan hanya selama siswa belum memilih; setelah memilih, kunci & pembahasan sudah tampil */}
+      <PanelBantuan soal={soal} tipe="pilihan" aktif={!sudahMenjawab} status={{ dijawab: sudahMenjawab, benar: sudahMenjawab && benar }} />
 
       {sudahMenjawab && !benar && bolehUlang && (
         <button className="tombol tombol--garis" onClick={() => setPilihan(null)}>

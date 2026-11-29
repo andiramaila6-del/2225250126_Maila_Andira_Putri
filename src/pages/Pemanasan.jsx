@@ -1,6 +1,6 @@
 // src/pages/Pemanasan.jsx
 // Pemanasan bilangan kuadrat & akar kuadrat — prasyarat Tripel Pythagoras.
-// Dibuat karena siswa yang diwawancarai menyebut "kalo dikuadratin masih suka salah" (IL03).
+// Dibuat karena siswa yang diwawancarai mengaku masih sering keliru saat mengkuadratkan (IL03).
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import Halaman from '../components/Halaman.jsx';
@@ -17,12 +17,12 @@ export default function Pemanasan() {
   const [benar, setBenar] = useState(0);
   const [tahap, setTahap] = useState('belajar'); // 'belajar' | 'kuis' | 'selesai'
 
-  // Diagnosis khusus kuadrat: kesalahan paling umum adalah n × 2
+  // Diagnosis khusus kuadrat: kesalahan paling umum adalah n × 2. "kode" dipakai Panel Bantuan Lumi.
   const diagnosaKuadrat = (soalN) => (jawab) => {
-    if (jawab === soalN * soalN) return { benar: true, pesan: `Benar! ${soalN}² = ${soalN} × ${soalN} = ${soalN * soalN}.` };
-    if (jawab === soalN * 2) return { benar: false, pesan: `Itu ${soalN} × 2. Kuadrat artinya ${soalN} × ${soalN}.` };
-    if (jawab === soalN + soalN) return { benar: false, pesan: `Itu ${soalN} + ${soalN}. Kuadrat artinya dikali dirinya sendiri.` };
-    return { benar: false, pesan: `Belum tepat. Coba hitung ${soalN} × ${soalN} pelan-pelan.` };
+    if (jawab === soalN * soalN) return { benar: true, kode: 'benar', pesan: `Benar! ${soalN}² = ${soalN} × ${soalN} = ${soalN * soalN}.` };
+    if (jawab === soalN * 2) return { benar: false, kode: 'kuadratKali2', pesan: `Itu ${soalN} × 2. Kuadrat artinya ${soalN} × ${soalN}.` };
+    if (jawab === soalN + soalN) return { benar: false, kode: 'kuadratTambah', pesan: `Itu ${soalN} + ${soalN}. Kuadrat artinya dikali dirinya sendiri.` };
+    return { benar: false, kode: 'lainnya', pesan: `Belum tepat. Coba hitung ${soalN} × ${soalN} pelan-pelan.` };
   };
 
   function soalBerikut() {
@@ -77,7 +77,9 @@ export default function Pemanasan() {
           <p className="teks-lembut">Soal {nomor + 1} dari {KUIS_PEMANASAN.length}</p>
           <SoalAngka
             key={nomor}
+            tipeBantuan="kuadrat"
             soal={{
+              n: KUIS_PEMANASAN[nomor].n,
               teks: `Berapa ${KUIS_PEMANASAN[nomor].n}²?`,
               kunci: KUIS_PEMANASAN[nomor].kunci,
               petunjuk: `Hitung ${KUIS_PEMANASAN[nomor].n} × ${KUIS_PEMANASAN[nomor].n}.`,

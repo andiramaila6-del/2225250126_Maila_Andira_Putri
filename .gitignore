@@ -10,6 +10,9 @@ dev-dist/
 .env.*
 !.env.example
 
+# Dokumen sumber berupa PDF (buku berhak cipta, foto siswa) — tetap di laptop, tidak diunggah
+docs/sumber/*.pdf
+
 # Catatan sistem & editor
 .DS_Store
 Thumbs.db

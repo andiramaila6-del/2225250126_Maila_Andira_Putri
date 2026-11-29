@@ -1,14 +1,16 @@
 // src/components/SoalAngka.jsx
 // Satu soal isian angka. Jawaban diperiksa oleh fungsi "diagnosa" yang
-// mengembalikan { benar, pesan } — pesan menjelaskan JENIS kesalahan siswa.
+// mengembalikan { benar, pesan, kode } — pesan menjelaskan JENIS kesalahan siswa.
+// Bantuan diberikan oleh Panel Bantuan Lumi (tangga petunjuk; teks petunjuk asli = tingkat 3).
 import { useState } from 'react';
 import KartuUmpanBalik from './KartuUmpanBalik.jsx';
 import Pembahasan from './Pembahasan.jsx';
+import PanelBantuan from './lumi/PanelBantuan.jsx';
 
-export default function SoalAngka({ soal, diagnosa, onJawab, bolehUlang = true }) {
+export default function SoalAngka({ soal, diagnosa, onJawab, bolehUlang = true, tipeBantuan }) {
   const [isian, setIsian] = useState('');
-  const [hasil, setHasil] = useState(null); // { benar, pesan }
-  const [lihatPetunjuk, setLihatPetunjuk] = useState(false);
+  const [hasil, setHasil] = useState(null); // { benar, pesan, kode }
+  const [percobaan, setPercobaan] = useState(0); // berapa kali jawaban diperiksa
   const [sudahDinilai, setSudahDinilai] = useState(false);
   const [lihatPembahasan, setLihatPembahasan] = useState(false);
 
@@ -21,6 +23,7 @@ export default function SoalAngka({ soal, diagnosa, onJawab, bolehUlang = true }
     }
     const h = diagnosa(angka);
     setHasil(h);
+    setPercobaan((p) => p + 1);
     if (!sudahDinilai) {
       setSudahDinilai(true);
       onJawab?.(h.benar);
@@ -53,13 +56,6 @@ export default function SoalAngka({ soal, diagnosa, onJawab, bolehUlang = true }
         </button>
       </form>
 
-      {!hasil && soal.petunjuk && !lihatPetunjuk && (
-        <button className="tombol tombol--teks" onClick={() => setLihatPetunjuk(true)}>
-          💡 Butuh petunjuk?
-        </button>
-      )}
-      {!hasil && lihatPetunjuk && <KartuUmpanBalik jenis="petunjuk">{soal.petunjuk}</KartuUmpanBalik>}
-
       {hasil && (
         <KartuUmpanBalik jenis={hasil.benar ? 'benar' : hasil.kosong ? 'petunjuk' : 'salah'} judul={hasil.kosong ? '' : undefined}>
           <p>{hasil.pesan}</p>
@@ -67,6 +63,13 @@ export default function SoalAngka({ soal, diagnosa, onJawab, bolehUlang = true }
           {!hasil.benar && !hasil.kosong && !bolehUlang && <p>Jawaban yang tepat: <strong>{soal.kunci}</strong></p>}
         </KartuUmpanBalik>
       )}
+
+      <PanelBantuan
+        soal={soal}
+        tipe={tipeBantuan}
+        aktif={!selesai}
+        status={{ dijawab: Boolean(hasil && !hasil.kosong), benar: Boolean(hasil?.benar), kode: hasil?.kode, percobaan }}
+      />
 
       {hasil && !hasil.kosong && soal.pembahasan && (
         lihatPembahasan ? (

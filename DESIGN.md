@@ -124,9 +124,9 @@ Maskot Lumi di atas latar lavender muda, sudut membulat (dibuat oleh `scripts/bu
 |---|---|
 | Langkah dibuka oleh siswa sendiri | EL03/EL04 — penjelasan terlalu cepat |
 | Maks. ±50 kata per kartu | DS03 — malas baca panjang |
-| Satu ilustrasi per konsep | DS01/EL02 — "perlu 1 … jangan kebanyakan" |
+| Satu ilustrasi per konsep | DS01/EL02 — cukup satu ilustrasi, jangan terlalu banyak |
 | Umpan balik dengan diagnosis | GL03, DS01/GL03 — tidak tahu letak salah |
-| Level mudah → sulit | DS03 — "jangan langsung dikasih yang susah" |
+| Level mudah → sulit | DS03 — soal jangan langsung sulit |
 | Modul pemanasan kuadrat | IL03 — kuadrat masih sering salah |
 | Kerangka Diketahui–Ditanya–Model–Hitung–Simpulkan | EL01/EL05 — bingung soal cerita |
 | Warna a/b/c konsisten | Prinsip pengurangan *extraneous load* (umum, bukan dari wawancara) |

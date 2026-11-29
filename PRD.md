@@ -36,18 +36,18 @@ Tugas mata kuliah Algoritma Pemrograman (S1 Pendidikan Matematika, Untirta): mem
 
 Kode: K = pengetahuan awal, IL = *intrinsic load*, EL = *extraneous load*, GL = *germane load*, DS = kebutuhan desain.
 
-| Kode | Temuan (ringkas dari kutipan siswa) | Kebutuhan aplikasi | Implementasi |
+| Kode | Temuan (parafrase anonim) | Kebutuhan aplikasi | Implementasi |
 |---|---|---|---|
-| K01/K03 | Ingat samar: "3 angka … dihitung sama rumus Pythagoras" | **N1** Pengingat Teorema Pythagoras | Materi bagian 1 |
+| K01/K03 | Hanya ingat samar bahwa materinya tentang tiga bilangan dan rumus Pythagoras | **N1** Pengingat Teorema Pythagoras | Materi bagian 1 |
 | IL01 | Bingung menentukan apakah angka membentuk tripel | **N2** Prosedur pemeriksaan tetap | 4 langkah (Materi 3, Lab Tripel) |
-| IL03 | Kuadrat "masih suka salah" | **N3** Pemanasan bilangan kuadrat | Halaman Pemanasan |
+| IL03 | Masih sering keliru saat mengkuadratkan | **N3** Pemanasan bilangan kuadrat | Halaman Pemanasan |
 | EL03/EL04 | Penjelasan terlalu cepat → ketinggalan | **N4** Siswa mengatur tempo | Tombol "Langkah berikutnya" |
-| EL01/EL05 | Soal cerita: bingung "harus apa dan rumusnya yang mana" | **N5** Kerangka soal cerita | Diketahui → Ditanya → Model → Hitung → Simpulkan |
-| GL01 | Terbantu contoh soal "dijelasin pelan-pelan" | **N6** Contoh terurai sebelum latihan | Kartu "Contoh Soal" |
+| EL01/EL05 | Soal cerita: bingung menentukan langkah dan rumus | **N5** Kerangka soal cerita | Diketahui → Ditanya → Model → Hitung → Simpulkan |
+| GL01 | Terbantu contoh soal yang dijelaskan perlahan | **N6** Contoh terurai sebelum latihan | Kartu "Contoh Soal" |
 | GL03 | Tidak tahu letak kesalahan | **N7** Umpan balik dengan diagnosis | `diagnosis.js` |
-| DS01/GL03 | Ingin latihan sendiri dan tahu "salahnya kenapa" | **N8** Latihan mandiri + pembahasan | Halaman Latihan |
-| DS01/EL02 | Ilustrasi "perlu 1 … jangan kebanyakan" | **N9** Satu ilustrasi per konsep | Kartu konsep |
-| DS03/EL02 | "Jangan kebanyakan tulisan"; soal jangan langsung susah | **N10** Teks ringkas; **N11** Mudah → sulit | Maks. ±50 kata/kartu; level terkunci berurutan |
+| DS01/GL03 | Ingin latihan sendiri dan tahu alasan jawabannya salah | **N8** Latihan mandiri + pembahasan | Halaman Latihan |
+| DS01/EL02 | Cukup satu ilustrasi, jangan terlalu banyak | **N9** Satu ilustrasi per konsep | Kartu konsep |
+| DS03/EL02 | Tulisan jangan terlalu banyak; soal jangan langsung sulit | **N10** Teks ringkas; **N11** Mudah → sulit | Maks. ±50 kata/kartu; level terkunci berurutan |
 
 ## 4. Pengguna
 

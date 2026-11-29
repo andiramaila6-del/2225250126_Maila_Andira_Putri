@@ -4,6 +4,7 @@
 import { NavLink, Outlet, Link, useLocation } from 'react-router-dom';
 import { useEffect } from 'react';
 import Lumi from '../Lumi.jsx';
+import TombolTanyaLumi from '../lumi/TombolTanyaLumi.jsx';
 
 export const MENU = [
   { ke: '/', label: 'Beranda', ikon: '🏠' },
@@ -47,6 +48,9 @@ export default function TataLetak() {
 
       {/* Isi halaman yang aktif tampil di sini */}
       <Outlet />
+
+      {/* Tombol "Tanya Lumi" — hanya muncul di Materi, Latihan, dan Eksplorasi */}
+      <TombolTanyaLumi />
 
       <nav className="nav-bawah" aria-label="Menu utama">
         {MENU.map((m) => (

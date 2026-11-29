@@ -21,6 +21,8 @@ Aplikasi web pembelajaran interaktif tentang Tripel Pythagoras untuk siswa SMP k
 - 📘 **Materi** 7 bagian dalam kartu pendek; contoh soal dibuka langkah demi langkah
 - 🔬 **Lab Tripel** — masukkan tiga bilangan, lihat proses pemeriksaan dan segitiganya
 - ✏️ **Latihan** 3 level dengan umpan balik yang menjelaskan letak kesalahan
+- 🧭 **Panel Bantuan Lumi** — petunjuk bertahap (5 tingkat) tanpa membocorkan jawaban; bekerja offline
+- 💬 **Tanya Lumi** — chat di Materi, Latihan, Lab (tidak tersedia saat pretest/posttest); saat ini **mode uji (mock)**, tanpa AI
 - 📝 **Pretest & Posttest** — instrumen literasi matematika, jawaban bisa diunduh untuk guru
 - 🎮 **Zona Bermain** — Benar atau Salah?, Misi Sisi Miring, Pemburu Tripel
 - 🏆 **Hasil Belajar** — nilai, riwayat, lencana, dan bintang
@@ -30,7 +32,7 @@ Aplikasi web pembelajaran interaktif tentang Tripel Pythagoras untuk siswa SMP k
 
 React · Vite · JavaScript · CSS · Framer Motion · React Router · vite-plugin-pwa · Vitest
 
-Tanpa backend; progres disimpan di perangkat (localStorage). Lihat [ARCHITECTURE.md](ARCHITECTURE.md).
+Progres disimpan di perangkat (localStorage), tanpa database. Satu-satunya fungsi server adalah `POST /api/lumi` (Vercel Serverless Function) untuk chat Lumi. Lihat [ARCHITECTURE.md](ARCHITECTURE.md) dan [API.md](API.md).
 
 ## Menjalankan Aplikasi
 
@@ -43,6 +45,21 @@ npm test          # menjalankan uji otomatis
 npm run build     # membuat versi siap unggah di folder dist/
 npm run preview   # mencoba hasil build, termasuk fitur PWA
 ```
+
+### Mencoba Lumi di localhost
+1. Jalankan `npm run dev`, lalu buka `http://localhost:5173`.
+2. **Panel Bantuan:** buka Latihan → Level 2. Tekan "🤔 Aku bingung mulai dari mana", lalu "➡️ Bantu langkah berikutnya". Isi jawaban salah (mis. 23 untuk soal 8 dan 15), tekan Periksa, lalu "❓ Kenapa jawabanku salah?".
+3. **Tanya Lumi:** di halaman Materi/Latihan/Lab, tekan tombol "Tanya Lumi" di kanan bawah.
+   - Pertanyaan cepat atau "apa itu tripel pythagoras?" → label 📚 FAQ Lumi (tanpa server).
+   - Pertanyaan lain, mis. "aku bingung soal tangga" → label 🧪 Lumi mode uji (dari server lokal `/api/lumi`).
+4. Server `/api/lumi` di localhost dijalankan otomatis oleh `npm run dev`. Vercel CLI tidak perlu dipasang.
+
+### Aturan API key (untuk Tahap 4 nanti)
+- **Jangan** menulis API key di kode, di `.env.example`, atau di GitHub.
+- Di laptop: salin `.env.example` menjadi `.env.local` (otomatis diabaikan Git).
+- Di Vercel: Project Settings → Environment Variables → `OPENROUTER_API_KEY`.
+- **Jangan** memakai awalan `VITE_` karena nilainya akan ikut terkirim ke browser.
+- Saat ini (Tahap 3) key **tidak dibutuhkan**; server selalu berjalan dalam mode mock.
 
 ### Mencoba di HP Android
 1. Pastikan HP dan laptop tersambung ke **Wi-Fi yang sama**.

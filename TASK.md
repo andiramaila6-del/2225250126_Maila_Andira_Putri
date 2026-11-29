@@ -1,6 +1,6 @@
 # TASK — PythaPals
 
-Daftar pekerjaan dan tahapan · Versi 0.2 · `[x]` selesai, `[ ]` belum, `[!]` menunggu keputusan/dokumen
+Daftar pekerjaan dan tahapan · Versi 0.3 · `[x]` selesai, `[ ]` belum, `[!]` menunggu keputusan/dokumen
 
 ## Tahap 1 — Analisis ✅
 - [x] Periksa folder proyek (kosong saat dimulai, 20 Nov 2026)
@@ -30,6 +30,7 @@ Daftar pekerjaan dan tahapan · Versi 0.2 · `[x]` selesai, `[ ]` belum, `[!]` m
 
 ## Tahap 5 — Pengujian
 - [x] Uji otomatis: 65 uji lolos (`npm test`) — logika tripel, diagnosis, pembuat soal acak, bintang/lencana, 15 halaman dapat dirender
+- [x] 29 Nov 2026: total 165 uji lolos (65 lama + 100 baru untuk Lumi: tutor, FAQ, kuota, layanan chat, server, tampilan)
 - [x] Build produksi tanpa error
 - [ ] Uji manual semua halaman di laptop (Chrome/Edge)
 - [ ] Uji di HP Android (lewat Wi-Fi yang sama: `npm run dev`, buka alamat Network)
@@ -48,3 +49,13 @@ Daftar pekerjaan dan tahapan · Versi 0.2 · `[x]` selesai, `[ ]` belum, `[!]` m
 - [ ] `git init`, buat repository GitHub, unggah
 - [!] Pilih hosting (Vercel / Netlify / GitHub Pages) — HashRouter sudah cocok untuk ketiganya
 - [ ] Bagikan tautan repository dan aplikasi
+
+## Lumi Hibrida (tutor RMT + chatbot) — dimulai 29 Nov 2026
+Rencana bertahap. Setiap tahap menunggu persetujuan pemilik proyek.
+- [x] Tahap 1 — Audit, landasan teori (RMT.md), dan rencana integrasi OpenRouter `:free`
+- [x] Tahap 2 — Tutor RMT berbasis aturan: Panel Bantuan Lumi (5 tingkat) menggantikan tombol "💡 Butuh petunjuk?". Teks petunjuk lama tetap dipakai sebagai tingkat 3. Kolom `kode` jenis kesalahan ditambahkan di diagnosis.
+- [x] Tahap 3 — Server `/api/lumi` **mode mock** (tanpa API key), FAQ lokal, kuota lunak 5/hari, tombol "Tanya Lumi" hanya di Materi, Latihan, dan Eksplorasi, plugin dev untuk localhost
+- [ ] Uji manual Panel Bantuan & chat di laptop dan HP *(oleh pemilik proyek)*
+- [!] Tahap 4 — Integrasi OpenRouter `:free`. **Menunggu persetujuan.** Perlu: API key di Vercel Environment Variables, pengaturan privasi penyedia model, dan izin sekolah karena pengguna di bawah umur.
+- [!] Tinjau teks bantuan (`src/data/bantuanLumi.js`) & FAQ (`src/data/faqLumi.js`). Keduanya **DRAF** buatan Claude.
+- [!] Catatan lama yang belum diperbaiki: latihan 3.2 (24 × 7 → 25) dan 3.3 (√625) bersinggungan dengan angka instrumen (lihat docs/ANALISIS_PEMETAAN_SUMBER.md, P1)

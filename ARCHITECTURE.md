@@ -47,7 +47,16 @@ PythaPals_Pembelajaran_Tripel_Pythagoras/
 ├── index.html                ← halaman HTML tunggal
 ├── vite.config.js            ← pengaturan Vite + PWA + Vitest
 ├── package.json              ← daftar pustaka & perintah npm
-├── scripts/buat-ikon.mjs     ← membuat ikon PWA dari gambar Lumi
+├── .env.example             ← contoh pengaturan server (tanpa key asli)
+├── api/                      ← SERVER (Vercel Serverless Function)
+│   ├── lumi.js               ← POST /api/lumi (pintu HTTP)
+│   └── _lib/                 ← awalan "_" = bukan alamat publik
+│       ├── inti.js           ← prosesLumi: validasi → mock/tutor → pengaman
+│       ├── validasi.js  pengaman.js  mock.js
+│       └── promptLumi.js     ← prompt karakter Lumi (disiapkan, belum dipakai)
+├── scripts/
+│   ├── buat-ikon.mjs         ← membuat ikon PWA dari gambar Lumi
+│   └── vite-plugin-lumi.mjs  ← /api/lumi di localhost saat npm run dev
 ├── public/
 │   ├── favicon.svg
 │   └── icons/                ← ikon-192.png, ikon-512.png, ikon-maskable-512.png
@@ -69,22 +78,31 @@ PythaPals_Pembelajaran_Tripel_Pythagoras/
 │   │   ├── KotakRumus.jsx  KartuUmpanBalik.jsx  Pembahasan.jsx
 │   │   ├── SoalPilihan.jsx  SoalAngka.jsx  IsianJawabanAkhir.jsx
 │   │   ├── Halaman.jsx            ← pembungkus halaman + animasi masuk
+│   │   ├── lumi/  PanelBantuan.jsx  ChatLumi.jsx  TombolTanyaLumi.jsx
 │   │   └── game/  BenarSalah.jsx  MisiSisiMiring.jsx  PemburuTripel.jsx
 │   ├── data/
 │   │   ├── materi.js         ← isi 7 bagian materi + kuis pemanasan
 │   │   ├── soalLatihan.js    ← bank soal latihan (DRAF)
 │   │   ├── instrumen.js      ← instrumen pretest–posttest (ASLI, jangan diubah)
-│   │   └── levelPermainan.js
+│   │   ├── levelPermainan.js
+│   │   ├── bantuanLumi.js    ← templat tangga bantuan (DRAF)
+│   │   └── faqLumi.js        ← FAQ lokal Lumi (DRAF)
 │   ├── logic/                ← FUNGSI MURNI, tanpa React
 │   │   ├── pythagoras.js  diagnosis.js  skor.js
 │   │   ├── permainan.js  acak.js  penyimpanan.js
+│   │   ├── tutor.js  faq.js  kuotaLumi.js  aksesLumi.js
+│   ├── services/
+│   │   └── lumiApi.js        ← FAQ → kuota → offline → /api/lumi → cadangan
 │   └── styles/
 │       ├── tokens.css        ← warna, jarak, font
 │       └── global.css
 └── tests/
     ├── pythagoras.test.js    ← logika matematika & diagnosis
     ├── permainan.test.js     ← pembuat soal acak, bintang, lencana
-    └── halaman.test.js       ← semua halaman bisa dirender
+    ├── halaman.test.js       ← semua halaman bisa dirender
+    ├── tutor.test.js  faq.test.js  lumiApi.test.js
+    ├── api-lumi.test.js      ← server: 400/403/405, mock, key tidak bocor
+    └── lumi-tampilan.test.js ← Panel Bantuan & tombol Tanya Lumi
 ```
 
 **Prinsip:** isi (data) dipisah dari tampilan (komponen) dan dari logika (fungsi murni). Mengubah soal cukup di `src/data/`.
@@ -139,17 +157,18 @@ Contoh keluaran `cekTripel(7, 24, 26)`:
 
 Menjawab kebutuhan N7 (siswa ingin tahu "salahnya kenapa"). Untuk soal "cari c bila a dan b diketahui":
 
-| Jawaban siswa sama dengan | Pesan |
+| Jawaban siswa sama dengan | Pesan (`kode`) |
 |---|---|
-| c (benar) | "Benar! a² + b² = …, dan √… = c." |
-| a + b | Menjumlahkan tanpa mengkuadratkan |
-| 2a + 2b | Kuadrat bukan dikali 2 |
-| a² + b² | Itu c², belum diakarkan |
-| √\|b² − a²\| | Mengurangkan, seharusnya menjumlahkan |
-| selisih ≤ 1 dari c | Sudah dekat, cek perhitungan |
-| lainnya | Ajak melihat pembahasan |
+| c (benar) | "Benar! a² + b² = …, dan √… = c." (`benar`) |
+| a + b | Menjumlahkan tanpa mengkuadratkan (`tanpaKuadrat`) |
+| 2a + 2b | Kuadrat bukan dikali 2 (`kuadratKali2`) |
+| a² + b² | Itu c², belum diakarkan (`lupaAkar`) |
+| √\|b² − a²\| | Mengurangkan, seharusnya menjumlahkan (`mengurangkan`) |
+| selisih ≤ 1 dari c | Sudah dekat, cek perhitungan (`hampir`) |
+| lainnya | Ajak melihat pembahasan (`lainnya`) |
 
-Untuk "hitung a² + b²": dikenali juga kesalahan 2a + 2b dan (a + b)². Pemanasan mengenali n × 2 dan n + n.
+Untuk "hitung a² + b²": dikenali juga kesalahan 2a + 2b (`kuadratKali2`) dan (a + b)² (`kuadratkanJumlah`). Pemanasan mengenali n × 2 (`kuadratKali2`) dan n + n (`kuadratTambah`).
+Kolom `kode` (ditambahkan 29 Nov 2026) dipakai Panel Bantuan Lumi untuk memilih penjelasan dan tingkat bantuan awal (§10).
 
 ## 7. Penyimpanan Data (`src/logic/penyimpanan.js`)
 
@@ -185,3 +204,24 @@ Semua akses dibungkus `try/catch`. Saat dimuat, data lama digabung dengan bentuk
 - Bundle JS awal ±137 KB gzip; tiap halaman 0,5–4 KB gzip dimuat saat dibuka.
 - Ilustrasi berupa SVG inline, tanpa gambar besar.
 - Animasi hanya `transform`/`opacity`; dimatikan bila perangkat meminta *reduced motion*.
+
+## 10. Lumi Hibrida (ditambahkan 29 Nov 2026)
+
+**a. Tutor RMT berbasis aturan** (`src/logic/tutor.js`, data di `src/data/bantuanLumi.js`). Berjalan offline, tanpa AI, dan tanpa kuota.
+Panel Bantuan menggantikan tombol "💡 Butuh petunjuk?". Siswa membuka bantuan sendiri, satu tingkat setiap kali (format *cake*, RMT.md):
+
+| Tingkat | Nama | Isi |
+|---|---|---|
+| 1 | Orientasi | Apa yang diketahui dan ditanya? |
+| 2 | Cara berpikir | Fungsi kognitif, misalnya menentukan sisi miring |
+| 3 | Petunjuk | **Teks petunjuk asli soal** (bila ada) |
+| 4 | Langkah rumpang | Langkah dengan bagian kosong ▢ |
+| 5 | Contoh serupa | Tripel lain yang dipilih dengan **pencarian linear**; angka soal, kunci, dan angka instrumen dihindari |
+
+Tombol **"❓ Kenapa jawabanku salah?"** memakai `kode` diagnosis (§6): penjelasan jenis kesalahan ditampilkan, lalu bantuan melompat ke tingkat yang sesuai. Setelah jawaban benar, muncul satu pertanyaan refleksi.
+**Jaminan:** `tests/tutor.test.js` memeriksa semua soal latihan, kartu coba materi, dan kuis pemanasan di semua tingkat. Tidak satu pun petunjuk boleh menyebut kunci jawaban.
+
+**b. Chat "Tanya Lumi"**. Tombol melayang hanya tampil di `/materi`, `/latihan`, dan `/eksplorasi` (`src/logic/aksesLumi.js`). Alurnya dijelaskan di API.md §0.
+FAQ lokal memakai **pencarian linear dengan skor**: frasa utuh bernilai 2 dan kata bernilai 1. Perangkat menjawab sendiri jika skor ≥ 2; server mode uji memakai ambang 1.
+
+**c. Server** `api/lumi.js` → `api/_lib/inti.js`. Satu kode inti dipakai oleh Vercel, oleh `npm run dev` (plugin Vite), dan oleh Vitest. Pada Tahap 3 mode server selalu `mock`.

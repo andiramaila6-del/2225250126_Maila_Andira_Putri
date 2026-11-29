@@ -396,6 +396,60 @@ button.item-level:hover:not(:disabled) { border-color: var(--lavender); }
 .lencana--diraih { opacity: 1; background: var(--kuning-muda); border: 2px solid var(--soft-yellow); }
 .lencana__ikon { font-size: 1.8rem; }
 
+/* ===== Lumi: Panel Bantuan (tangga petunjuk) ===== */
+.panel-bantuan { display: flex; flex-direction: column; gap: var(--j-1); }
+.panel-bantuan__riwayat { display: flex; flex-direction: column; gap: var(--j-1); }
+.panel-bantuan__tombol { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.gelembung-lumi {
+  display: flex; gap: 10px; align-items: flex-start;
+  padding: 10px 12px; border-radius: 16px;
+  background: var(--kuning-muda); border: 2px solid var(--soft-yellow);
+}
+.gelembung-lumi .lumi { flex-shrink: 0; }
+.gelembung-lumi p { margin: 0; }
+.gelembung-lumi__judul { font-weight: 800; font-size: 0.8rem; color: var(--teks-lembut); }
+.gelembung-lumi--refleksi { background: var(--mint-muda); border-color: var(--mint); }
+
+/* ===== Lumi: tombol melayang & chat ===== */
+.tombol-tanya-lumi {
+  position: fixed; z-index: 20; right: var(--j-2);
+  bottom: calc(var(--tinggi-nav-bawah) + var(--j-2) + env(safe-area-inset-bottom));
+  display: flex; align-items: center; gap: 6px;
+  min-height: 48px; padding: 6px 16px 6px 8px; border-radius: 999px;
+  border: 2px solid var(--lavender); background: var(--permukaan); color: var(--lavender-tua);
+  font: inherit; font-weight: 800; box-shadow: var(--bayangan); cursor: pointer;
+}
+.tombol-tanya-lumi:hover { background: var(--lavender-muda); }
+.chat-lumi {
+  position: fixed; z-index: 30; left: var(--j-1); right: var(--j-1);
+  bottom: calc(var(--tinggi-nav-bawah) + var(--j-1) + env(safe-area-inset-bottom));
+  max-height: min(70vh, 560px);
+  display: flex; flex-direction: column; gap: var(--j-1);
+  padding: var(--j-2); border-radius: var(--r-kartu);
+  background: var(--permukaan); border: 2px solid var(--lavender); box-shadow: var(--bayangan);
+}
+.chat-lumi__kepala { display: flex; align-items: center; gap: 8px; }
+.chat-lumi__tutup {
+  margin-left: auto; width: 40px; height: 40px; border-radius: 50%;
+  border: none; background: var(--lavender-muda); color: var(--teks); font: inherit; cursor: pointer;
+}
+.chat-lumi__isi { flex: 1; min-height: 120px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+.chat-gelembung { max-width: 85%; padding: 8px 12px; border-radius: 16px; }
+.chat-gelembung p { margin: 0; }
+.chat-gelembung--lumi { align-self: flex-start; background: var(--lavender-muda); border-bottom-left-radius: 4px; }
+.chat-gelembung--siswa { align-self: flex-end; background: var(--biru-muda); border-bottom-right-radius: 4px; }
+.chat-gelembung--menunggu { color: var(--teks-lembut); font-style: italic; }
+.chat-gelembung__sumber { display: block; margin-top: 4px; font-size: 0.72rem; color: var(--teks-lembut); }
+.chat-lumi__saran { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+.chat-lumi__saran .chip { flex-shrink: 0; font-size: 0.8rem; }
+.chat-lumi__form { display: flex; gap: 8px; }
+.chat-lumi__form .isian__kotak { flex: 1; min-width: 0; }
+.chat-lumi__catatan { margin: 0; font-size: 0.72rem; color: var(--teks-lembut); }
+@media (min-width: 900px) {
+  .tombol-tanya-lumi { bottom: var(--j-3); right: var(--j-3); }
+  .chat-lumi { left: auto; right: var(--j-3); bottom: var(--j-3); width: 380px; }
+}
+
 /* Kurangi gerakan bila diminta perangkat */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }

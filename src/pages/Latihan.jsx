@@ -9,6 +9,7 @@ import SoalAngka from '../components/SoalAngka.jsx';
 import KartuUmpanBalik from '../components/KartuUmpanBalik.jsx';
 import LangkahDemiLangkah from '../components/LangkahDemiLangkah.jsx';
 import IsianJawabanAkhir from '../components/IsianJawabanAkhir.jsx';
+import PanelBantuan from '../components/lumi/PanelBantuan.jsx';
 import { LEVEL_LATIHAN, KERANGKA_CERITA } from '../data/soalLatihan.js';
 import { diagnosisSisiMiring, diagnosisJumlahKuadrat } from '../logic/diagnosis.js';
 import { hitungNilai, pesanMotivasi, periksaJawabanAkhir } from '../logic/skor.js';
@@ -192,6 +193,9 @@ function SoalCerita({ soal, onJawab }) {
           Periksa jawaban
         </button>
       )}
+
+      {/* Tangga bantuan Lumi mengikuti kerangka Diketahui → Ditanya → Model → Hitung → Simpulkan */}
+      <PanelBantuan soal={soal} tipe="cerita" aktif={!status} status={{ dijawab: Boolean(status), benar: Boolean(status) && Object.values(status).every(Boolean) }} />
 
       {status && (
         <>
